@@ -1,8 +1,8 @@
 """Mata-cachorro no formato das Harley Heritage para a Sovereign.
 
 O tubo sai alto de trás do garfo, desce reto perto do quadro, dobra em 90 graus num trecho horizontal, onde o piloto
-descansa o pé, desce de novo, volta reto por baixo e dobra para trás até o quadro. Visto de lado, ele é reto de cima até embaixo.
-Ele faz parte do modelo principal da moto. Só o tubo dele muda; o meio da barra e as pontas presas no quadro ficam no lugar.
+descansa o pé, desce de novo, volta reto por baixo e dobra em 90 graus para trás até o quadro. Visto de lado, ele é reto de cima até embaixo.
+Ele faz parte do modelo principal da moto. Só o tubo dele muda; o meio da barra fica no lugar, e as pontas chegam no mesmo ponto do quadro.
 """
 import numpy as np
 
@@ -15,8 +15,8 @@ TUBO = [(0, .494, .1478), (.2523, .494, .1478), (.2744, .4947, .1443), (.2936, .
         (.2143, .4504, -.2221), (.193, .4356, -.2246), (.1698, .4238, -.2256), (.095, .3933, -.2256)]
 TUBO_NOVO = [(0, .494, .1478), (.138, .494, .1478), (.163, .4935, .139), (.176, .492, .116), (.179, .489, .085),
              (.183, .4836, .004), (.1915, .482, -.0195), (.2145, .4813, -.028), (.325, .4813, -.028), (.350, .4806, -.038),
-             (.360, .4788, -.063), (.361, .4713, -.166), (.350, .4695, -.195), (.323, .469, -.2095), (.160, .468, -.2225),
-             (.139, .461, -.2235), (.1285, .442, -.2245), (.1215, .4135, -.2253), (.095, .3933, -.2256)]
+             (.360, .4788, -.063), (.361, .4713, -.166), (.350, .4695, -.195), (.323, .469, -.2095), (.140, .468, -.2235),
+             (.1185, .460, -.2245), (.110, .440, -.2252), (.110, .3765, -.2256), (.110, .375, -.2256)]
 
 
 def tubo(modelo):
@@ -32,17 +32,17 @@ def tubo(modelo):
     return achados[0]
 
 
-def dobrar(p):
+def dobrar(p, tampa):
     lado = np.where(p[:, :1] < 0, -1., 1.) * [1, 0, 0] + [0, 1, 1]
     p = p * lado
     n = varrer(p, TUBO, TUBO_NOVO, anel=.0045)
-    # a ponta que encosta no quadro continua cortada no mesmo plano
-    ponta = (p[:, 0] < .11) & (p[:, 2] < -.2)
-    d = np.subtract(TUBO_NOVO[-1], TUBO_NOVO[-2])
-    n[ponta] += np.outer((p[ponta, 0] - n[ponta, 0]) / d[0], d)
+    # a ponta agora chega no quadro de frente, encostada na lateral dele: o último anel encolhe e fecha o tubo
+    if tampa:
+        ponta = (p[:, 0] < .11) & (p[:, 2] < -.2)
+        n[ponta] = TUBO_NOVO[-1] + (n[ponta] - TUBO_NOVO[-1]) * .15
     return n * lado
 
 
 def modelar(modelo, nivel):
     parte, k = tubo(modelo)
-    parte.deformar(dobrar, k)
+    parte.deformar(lambda p: dobrar(p, nivel != 'longe'), k)
