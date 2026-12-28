@@ -2,7 +2,8 @@
 
 O vicerpf devolve ao jogo só as posições, as normais e as coordenadas de textura. Por isso o número de vértices, os
 triângulos, os materiais e os ossos nunca mudam aqui.
-Eixos: x para a direita, y para a frente, z para cima, em metros.
+Eixos: x para a direita, y para a frente, z para cima, em metros, como no jogo. O .glb do vicerpf tem y para cima e z para
+trás; a troca é feita aqui, na leitura e na gravação.
 """
 import json
 import struct
@@ -11,6 +12,14 @@ import numpy as np
 
 TIPOS = {5120: 'i1', 5121: 'u1', 5122: '<i2', 5123: '<u2', 5125: '<u4', 5126: '<f4'}
 LARGURA = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
+
+
+def do_glb(v):
+    return np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1).astype(float)
+
+
+def para_glb(v):
+    return np.stack([v[:, 0], v[:, 2], -v[:, 1]], 1)
 
 
 class Parte:
@@ -27,20 +36,20 @@ class Parte:
 
     @property
     def pontos(self):
-        return self._ler('POSITION').astype(float)
+        return do_glb(self._ler('POSITION'))
 
     @pontos.setter
     def pontos(self, p):
-        self.modelo.gravar(self.prim['attributes']['POSITION'], p, limites=True)
+        self.modelo.gravar(self.prim['attributes']['POSITION'], para_glb(p), limites=True)
 
     @property
     def normais(self):
         n = self._ler('NORMAL')
-        return None if n is None else n.astype(float)
+        return None if n is None else do_glb(n)
 
     @normais.setter
     def normais(self, n):
-        self.modelo.gravar(self.prim['attributes']['NORMAL'], n)
+        self.modelo.gravar(self.prim['attributes']['NORMAL'], para_glb(n))
 
     @property
     def uv(self):
@@ -143,7 +152,7 @@ class Modelo:
         for s in self.json.get('skins', []):
             inv = self.vetor(s['inverseBindMatrices']).reshape(-1, 4, 4).astype(float)
             for j, m in zip(s['joints'], inv):
-                r[self.json['nodes'][j].get('name', str(j))] = np.linalg.inv(m)[3, :3]
+                r[self.json['nodes'][j].get('name', str(j))] = do_glb(np.linalg.inv(m)[3:, :3])[0]
         return r
 
     def deformar(self, f):

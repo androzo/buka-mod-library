@@ -46,6 +46,8 @@ No `modelar.py`, x aponta para a direita, y para a frente e z para cima, em metr
 Em `peca.json`, `acabamentos` diz como cada zona do modelo aparece na página 3D (cromo, borracha...). É escolhido à mão,
 comparando com o jogo, e não muda nada na peça.
 
+`python ferramentas/catalogo.py` monta uma página com as peças de estrada que a Sovereign já tem, cada uma na moto.
+
 ## Limites
 
 - Dá para mudar a forma, não a quantidade: vértices, triângulos e materiais ficam os mesmos. Para pôr uma forma nova no
