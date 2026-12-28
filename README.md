@@ -9,7 +9,7 @@ existem no jogo.
 |---|---|
 | `pecas/<nome>/` | Uma peça remodelada: `peca.json` (de onde ela sai no jogo) e `modelar.py` (o que muda nela) |
 | `mods/<nome>/` | Um mod completo, com o seu próprio `MOD.md` |
-| `ferramentas/` | `gta.py` (comandos), `malha.py` (mexe na malha), `visualizador.html` (página 3D) |
+| `ferramentas/` | `gta.py` (comandos), `malha.py` (mexe na malha), `zonas.py` (lê os acabamentos), `visualizador.html` (página 3D) |
 | `local/` | Só neste PC, fora do Git: caminhos, lista de nomes e tudo o que sai do jogo |
 
 Arquivos do jogo nunca entram no repositório. Ele guarda só a receita, e cada pessoa tira o modelo da própria cópia.
@@ -42,6 +42,9 @@ No `modelar.py`, x aponta para a direita, y para a frente e z para cima, em metr
 - `parte.deformar(f, quais)`: move os vértices e acerta as normais.
 - `varrer(pontos, velha, nova)`: muda o caminho de um tubo sem mudar a grossura.
 - `suave(x, a, b)`: passagem suave de 0 a 1.
+
+Em `peca.json`, `acabamentos` diz como cada zona do modelo aparece na página 3D (cromo, borracha...). É escolhido à mão,
+comparando com o jogo, e não muda nada na peça.
 
 ## Limites
 

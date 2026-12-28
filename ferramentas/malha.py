@@ -43,6 +43,10 @@ class Parte:
         self.modelo.gravar(self.prim['attributes']['NORMAL'], n)
 
     @property
+    def uv(self):
+        return self._ler('TEXCOORD_0')
+
+    @property
     def triangulos(self):
         return self.modelo.vetor(self.prim['indices']).reshape(-1, 3).astype(np.int64)
 
@@ -117,6 +121,16 @@ class Modelo:
         self.bin[o:o + v.nbytes] = v.tobytes()
         if limites:
             a['min'], a['max'] = [float(x) for x in v.min(0)], [float(x) for x in v.max(0)]
+
+    def imagem(self, material):
+        """Nome e PNG da textura de cor de um material, ou (None, None)."""
+        t = self.json['materials'][material].get('pbrMetallicRoughness', {}).get('baseColorTexture')
+        if t is None:
+            return None, None
+        i = self.json['images'][self.json['textures'][t['index']]['source']]
+        v = self.json['bufferViews'][i['bufferView']]
+        o = v.get('byteOffset', 0)
+        return i['name'], bytes(self.bin[o:o + v['byteLength']])
 
     @property
     def caixa(self):

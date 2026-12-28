@@ -29,6 +29,7 @@ try:
 except ImportError:
     sys.exit('Falta o numpy: python -m pip install -r requirements.txt')
 from malha import Modelo  # noqa: E402
+from zonas import zonas  # noqa: E402
 
 NIVEIS = {'_hi': 'perto', '_mid': 'médio', '': 'longe'}
 
@@ -101,6 +102,10 @@ def tirar(c, peca, entrada):
         if len(glb) != 1:
             return False, err or out
         glb[0].replace(destino)
+    r = subprocess.run([str(c['vicerpf']), 'cat', (c['jogo'] / entrada).as_posix()], capture_output=True)
+    if r.returncode or not r.stdout:
+        return False, r.stderr.decode('utf8', 'replace')
+    destino.with_suffix('').write_bytes(r.stdout)
     return True, out
 
 
@@ -167,24 +172,47 @@ def cmd_modelar(a):
         print('%-6s %d de %d vértices movidos, no máximo %.1f cm' % (nivel, int((d > 1e-6).sum()), len(d), d.max() * 100))
 
 
+def codigos(peca, entrada, partes):
+    """Os códigos de acabamento de cada parte, lidos do arquivo original."""
+    f = original(peca, entrada).with_suffix('')
+    if not f.is_file():
+        return [None] * len(partes)
+    z = zonas(f.read_bytes())
+    r = [z[p.geometria] for p in partes]
+    if any(k is not None and len(k) != len(p.pontos) for k, p in zip(r, partes)):
+        raise ValueError('as zonas de acabamento não batem com o modelo')
+    return r
+
+
 def cmd_ver(a):
     b64 = lambda x: base64.b64encode(x.tobytes()).decode()
+    fi = ficha(a.peca)
+    acabamentos = {int(z): nome for nome, l in fi.get('acabamentos', {}).items() for z in l}
     grupos = [('antes', abrir_todos(a.peca, original))]
-    if all(modelado(a.peca, e).is_file() for e in ficha(a.peca)['niveis'].values()):
+    if all(modelado(a.peca, e).is_file() for e in fi['niveis'].values()):
         grupos.append(('depois', abrir_todos(a.peca, modelado)))
-    out = []
+    out, imagens = [], {}
     for quando, niveis in grupos:
         for nivel, m in niveis.items():
-            for p in m.partes:
-                n = p.normais if p.normais is not None else np.zeros_like(p.pontos)
-                out.append(dict(q=quando, l=nivel, m=p.material, p=b64(p.pontos.astype('<f4')), n=b64(n.astype('<f4')), i=b64(p.triangulos.astype('<u4'))))
+            for p, z in zip(m.partes, codigos(a.peca, fi['niveis'][nivel], m.partes)):
+                T, P, N, UV = p.triangulos, p.pontos, p.normais, p.uv
+                nome, img = m.imagem(p.material)
+                if nome:
+                    imagens[nome] = base64.b64encode(img).decode()
+                nomes = np.full(len(T), 'Material %d' % p.material, object)
+                if z is not None:
+                    nomes = np.array([acabamentos.get(int(k), 'Zona %d' % k) for k in z[T[:, 0]]], object)
+                for g in sorted(set(nomes)):
+                    usados, t = np.unique(T[nomes == g], return_inverse=True)
+                    out.append(dict(q=quando, l=nivel, m=g, t=nome, p=b64(P[usados].astype('<f4')), i=b64(t.astype('<u4')),
+                                    n=b64((np.zeros_like(P) if N is None else N)[usados].astype('<f4')),
+                                    u=b64((np.zeros((len(P), 2)) if UV is None else UV)[usados].astype('<f4'))))
     html = (Path(__file__).parent / 'visualizador.html').read_text('utf8')
-    html = html.replace('/*DADOS*/[]', json.dumps(out)).replace('{{NOME}}', a.peca)
+    html = html.replace('/*DADOS*/[]', json.dumps(out)).replace('/*IMAGENS*/{}', json.dumps(imagens)).replace('{{NOME}}', a.peca)
     f = LOCAL / 'ver' / (a.peca + '.html')
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(html, 'utf8')
     print('%s (%.1f MB)' % (f, len(html) / 1e6))
-
 
 def cmd_conferir(a):
     """Confere contra o modelo original e depois pede ao vicerpf para conferir o caminho de volta."""
