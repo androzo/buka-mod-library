@@ -1,0 +1,9 @@
+{
+  "nome": "guidao-alto-sovereign",
+  "descricao": "Guidão alto (ape hanger) para a Sovereign",
+  "niveis": {
+    "perto": "levels.rpf/levels/americas/vehicles/vehicles_motorbikes.rpf/sovereign107_handlebars_stock_hi.zft",
+    "médio": "levels.rpf/levels/americas/vehicles/vehicles_motorbikes.rpf/sovereign107_handlebars_stock_mid.zft",
+    "longe": "levels.rpf/levels/americas/vehicles/vehicles_motorbikes.rpf/sovereign107_handlebars_stock.zft"
+  }
+}

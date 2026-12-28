@@ -1,0 +1,20 @@
+# Tudo que sai do jogo ou só vale neste PC fica em local/
+local/
+
+# Arquivos do jogo nunca entram no repositório
+*.rpf
+*.zft
+*.zdd
+*.zdr
+*.ztd
+*.ttpf
+*.zmt
+*.awc
+*.glb
+
+# Gerados
+build/
+__pycache__/
+*.pyc
+*.before-*
+*.log

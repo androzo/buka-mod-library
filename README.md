@@ -1,0 +1,57 @@
+# buka-mod-library
+
+Mods de GTA VI (modo história, offline, versão 1.0.2.1 de Xbox Series) e as ferramentas para remodelar peças que já
+existem no jogo.
+
+## Pastas
+
+| Pasta | O que tem |
+|---|---|
+| `pecas/<nome>/` | Uma peça remodelada: `peca.json` (de onde ela sai no jogo) e `modelar.py` (o que muda nela) |
+| `mods/<nome>/` | Um mod completo, com o seu próprio `MOD.md` |
+| `ferramentas/` | `gta.py` (comandos), `malha.py` (mexe na malha), `visualizador.html` (página 3D) |
+| `local/` | Só neste PC, fora do Git: caminhos, lista de nomes e tudo o que sai do jogo |
+
+Arquivos do jogo nunca entram no repositório. Ele guarda só a receita, e cada pessoa tira o modelo da própria cópia.
+
+## Preparar
+
+1. Python 3 e `python -m pip install -r requirements.txt`.
+2. [vicerpf](https://github.com/0x000NULL/vicerpf) 0.8.0 ou mais novo.
+3. Copiar `config.exemplo.json` para `local/config.json` e pôr os caminhos.
+4. Uma vez só, montar a lista de nomes, que faz as peças aparecerem pelo nome na busca (demora vários minutos):
+   `vicerpf --names local/nomes.txt names build "<pasta do jogo>" --offline`
+
+## Remodelar uma peça
+
+```
+python ferramentas/gta.py buscar "sovereign107*"
+python ferramentas/gta.py extrair levels.rpf/.../sovereign107_handlebars_stock_hi.zft guidao-alto-sovereign
+python ferramentas/gta.py medir guidao-alto-sovereign
+python ferramentas/gta.py modelar guidao-alto-sovereign
+python ferramentas/gta.py ver guidao-alto-sovereign
+python ferramentas/gta.py conferir guidao-alto-sovereign
+```
+
+`extrair` traz as versões de perto, médio e longe. `ver` faz uma página 3D com antes, depois e os dois juntos.
+Nenhum comando escreve na pasta do jogo nem na de mods.
+
+No `modelar.py`, x aponta para a direita, y para a frente e z para cima, em metros. O que ajuda:
+
+- `parte.soltas()`: separa a peça nos pedaços que não encostam uns nos outros.
+- `parte.deformar(f, quais)`: move os vértices e acerta as normais.
+- `varrer(pontos, velha, nova)`: muda o caminho de um tubo sem mudar a grossura.
+- `suave(x, a, b)`: passagem suave de 0 a 1.
+
+## Limites
+
+- Dá para mudar a forma, não a quantidade: vértices, triângulos e materiais ficam os mesmos. Para pôr uma forma nova no
+  lugar de uma peça existe o `vicerpf fit`, que ainda não foi usado aqui.
+- Os ossos não mudam de lugar. Mãos do piloto, acelerador e manetes continuam presos ao ponto antigo.
+- `conferir` prova que o arquivo é aceito, não como ele fica no jogo.
+
+## Peças
+
+| Peça | O que é | Estado |
+|---|---|---|
+| [guidao-alto-sovereign](pecas/guidao-alto-sovereign/modelar.py) | Guidão 18 cm mais alto na Sovereign | Modelo pronto e conferido. Não testado no jogo; as mãos do piloto devem ficar na altura antiga |
