@@ -3,7 +3,10 @@
   "titulo": "Harley Davidson Heritage",
   "base": "sovereign107",
   "corpo": "mata-cachorro-heritage",
-  "troca": ["encosto-touring-heritage"],
+  "troca": [
+    "encosto-touring-heritage",
+    "ferros-dos-baus-heritage"
+  ],
   "versao_de_fabrica": "610964c3",
   "pecas": {
     "Encosto novo (entra no Encosto 2)": "sissybar_allbk_02",

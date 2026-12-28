@@ -10,6 +10,7 @@ import zipfile
 
 import montar as mt
 import gta
+import zonas
 
 
 def main():
@@ -68,7 +69,14 @@ def main():
             n = [(int(m.tris_of(s).max()), s.n) for nivel in m.levels for s in nivel]
             if any(i >= j for i, j in n):
                 ruins.append('modelo %s: triângulo fora da malha' % x)
+            if max(float(m.points_of(s)[:, 2].max()) for nivel in m.levels for s in nivel) > .8:
+                ruins.append('modelo %s: o vidro de fábrica continua lá' % x)
             print('modelo %-5s %3d partes, %d vértices, %d ossos' % (x or 'longe', len(n), sum(j for _, j in n), len(m.bone)))
+    for x in [moto['corpo'], *moto['troca']]:
+        for velho in gta.troca_de_zonas(x):
+            for a in (fora / 'solto' / x / 'stream').glob('*.zft'):
+                if zonas.trocar(a.read_bytes(), {velho: velho ^ 1})[1]:
+                    ruins.append('%s: sobrou cor na zona %d' % (a.name, velho))
     g = {int(v, 16): k for k, v in moto['cromar'].items()}
     conta = collections.defaultdict(collections.Counter)
     for x in l:

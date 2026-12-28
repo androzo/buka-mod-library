@@ -74,6 +74,11 @@ def modelado(peca, entrada):
     return LOCAL / 'mods' / peca / (entrada + '.glb')
 
 
+def troca_de_zonas(peca):
+    """{código do jogo: código novo}: as zonas que a peça passa para outro acabamento."""
+    return {int(a): b for a, b in ficha(peca).get('zonas', {}).items()}
+
+
 def abrir_todos(peca, onde):
     r = {}
     for nivel, entrada in ficha(peca)['niveis'].items():
@@ -199,6 +204,8 @@ def cmd_ver(a):
                     imagens[nome] = base64.b64encode(img).decode()
                 nomes = np.full(len(T), 'Material %d' % p.material, object)
                 if z is not None:
+                    if quando == 'depois':
+                        z = np.array([troca_de_zonas(a.peca).get(int(k), k) for k in z])
                     nomes = np.array([acabamentos.get(int(k), 'Zona %d' % k) for k in z[T[:, 0]]], object)
                 for g in sorted(set(nomes)):
                     usados, t = np.unique(T[nomes == g], return_inverse=True)

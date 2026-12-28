@@ -10,7 +10,8 @@ Moto nova para o modo história, feita a partir da Sovereign 107 do jogo. A Sove
 |---|---|
 | Mata-cachorro | [mata-cachorro-heritage](../../pecas/mata-cachorro-heritage/modelar.py), dentro do modelo da moto |
 | Encosto | [encosto-touring-heritage](../../pecas/encosto-touring-heritage/modelar.py), no lugar do Encosto 2 |
-| Traseira 2, Para-brisa 1, Escape 2 | Peças do jogo |
+| Traseira 2, Para-brisa 1, Escape 2 | Peças do jogo. O vidro de fábrica sai do modelo da moto, para não ficarem dois |
+| Ferros dos baús | [ferros-dos-baus-heritage](../../pecas/ferros-dos-baus-heritage/modelar.py): os da Traseira 2, passados para o cromo |
 | Pintura | Preta, a mesma de uma versão de fábrica da Sovereign |
 | Motor, escape, garfo, guidão e frisos | Cromo do jogo, onde a peça tem essa opção |
 
@@ -24,16 +25,19 @@ python mods/harley-davidson-heritage/conferir.py
 python mods/harley-davidson-heritage/ver.py
 ```
 
-As peças `mata-cachorro-heritage` e `encosto-touring-heritage` têm de estar modeladas antes. Tudo sai em `local/`, nada vai para o
+As peças `mata-cachorro-heritage`, `encosto-touring-heritage` e `ferros-dos-baus-heritage` têm de estar modeladas antes. Tudo sai em `local/`, nada vai para o
 jogo. `conferir.py` instala numa pasta de teste e relê as tabelas. O código que lê os registros é do Bike Installer (GPL v3) e fica
 fora deste repositório: o caminho dele vai em `instalador`, no `local/config.json`.
 
 ## O que falta saber ou resolver
 
-- **O encosto vale para a Sovereign também.** Ele troca o arquivo do Encosto 2 do jogo, então toda Sovereign com o Encosto 2 passa a
-  ter o novo. O pacote só leva os três modelos principais da moto.
+- **O encosto e os ferros valem para a Sovereign também.** Eles trocam os arquivos do Encosto 2 e da Traseira 2 do jogo, então toda
+  Sovereign com essas peças muda junto. O pacote só leva os três modelos principais da moto.
 - **Três partes não têm cromo no jogo:** duas do motor e um friso. Ficam no acabamento de fábrica.
-- **O mata-cachorro deve sair preto**, porque usa a mesma zona de cor do quadro.
+- **O cromo do mata-cachorro e dos ferros dos baús** vem de passar os dois da zona 187 para a 12, que é a dos frisos de cromo do
+  tanque e dos para-lamas. A ligação entre zona e acabamento foi vista à mão, não lida no arquivo.
+- O segundo nível de detalhe dos modelos `_mid` recebe as mesmas formas (`niveis.py`), mas fica com as normais antigas: de longe, a luz
+  nos tubos pode ficar um pouco diferente.
 - **As cores só se confirmam no jogo.** Numa moto anterior a pintura preta não pegou. As da página 3D são postas à mão.
 - O nome na tela depende do script em `nome/` (ViceHook 0.16.0 ou mais novo).
 - Precisa do `carloader.dll` 0.3.0.

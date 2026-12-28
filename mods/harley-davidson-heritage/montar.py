@@ -19,6 +19,10 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI.parents[1] / 'ferramentas'))
 import gta  # noqa: E402
+import niveis  # noqa: E402
+import numpy as np  # noqa: E402
+import zonas  # noqa: E402
+from malha import Modelo  # noqa: E402
 
 CARRO, VERSAO, PECA, COR_FIXA = 0xe59aa857, 0x51019114, 0x0caef606, 0xb94308f5
 REGIAO, MATERIAL, TINTA = 0xca2065a9, 0x7a84e7bf, 0x2c89a8d2
@@ -112,6 +116,30 @@ def arrumar(d, velho, novo):
     return struct.pack('<4s3I', d[:4], struct.unpack_from('<I', d, 4)[0], len(dados) | fv, len(pontos) | fg) + bytes(dados) + pontos
 
 
+def tirar_vidro(m):
+    """Encolhe o vidro de fábrica até um ponto dentro do farol, porque o número de vértices não pode mudar."""
+    n = 0
+    for p in m.partes:
+        q = p.pontos
+        if q[:, 2].max() > .8:       # nada mais na moto passa dessa altura
+            if q[:, 1].min() < .3 or q[:, 1].max() > .65 or q[:, 2].min() < .3:
+                sys.exit('a parte mais alta do modelo não é só o vidro')
+            p.pontos = np.tile([0, .6, .4], (len(q), 1))
+            n += 1
+    if not n:
+        sys.exit('não achei o vidro de fábrica')
+
+
+def sem_vidro(peca, destino):
+    """Copia o modelo principal sem o vidro de fábrica, que ficaria junto com o do Para-brisa 1."""
+    for entrada in gta.ficha(peca)['niveis'].values():
+        m = Modelo.abrir(gta.modelado(peca, entrada))
+        tirar_vidro(m)
+        f = destino / (entrada + '.glb')
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_bytes(m.bytes())
+
+
 def main():
     sys.stdout.reconfigure(encoding='utf8')
     c, moto = gta.config(), json.loads((AQUI / 'moto.json').read_text('utf8'))
@@ -160,11 +188,27 @@ def main():
 
     fora = gta.LOCAL / 'motos' / novo
     solto = fora / 'solto'
+    sem_vidro(moto['corpo'], fora / 'corpo')
     for x in [moto['corpo'], *moto['troca']]:
         r = subprocess.run([str(c['vicerpf']), '--names', str(c['nomes']), 'mod', 'pack', '--loose', '-o', str(solto / x), str(c['jogo']),
-                            str(gta.LOCAL / 'mods' / x)], capture_output=True)
+                            str(fora / 'corpo' if x == moto['corpo'] else gta.LOCAL / 'mods' / x)], capture_output=True)
         if r.returncode:
             sys.exit(r.stderr.decode('utf8', 'replace'))
+        for a in sorted((solto / x / 'stream').glob('*_mid.zft')):
+            def fazer(m, x=x):
+                gta.carregar(x)(m, 'médio')
+                if x == moto['corpo']:
+                    tirar_vidro(m)
+            d, n = niveis.segundo(a.read_bytes(), fazer)
+            a.write_bytes(d)
+            print('%s: segundo nível %s' % (a.name, 'com a mesma forma' if n else 'não existe'))
+        if mapa := gta.troca_de_zonas(x):
+            for a in sorted((solto / x / 'stream').glob('*.zft')):
+                d, n = zonas.trocar(a.read_bytes(), mapa)
+                if not n:
+                    sys.exit('%s: nenhuma zona para trocar' % a.name)
+                a.write_bytes(d)
+                print('%s: %d vértices em outra zona de cor' % (a.name, n))
     corpo = {x: arrumar((solto / moto['corpo'] / 'stream' / (base + x + '.zft')).read_bytes(), base + x, novo + x) for x in ('', '_mid', '_hi')}
     for x in moto['troca']:
         for a in sorted((solto / x / 'stream').glob('*.zft')):

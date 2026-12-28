@@ -8,15 +8,13 @@ import struct
 
 import numpy as np
 
-LATARIA = 0x4aa38282
+LATARIA, LONGE = 0x4aa38282, 0x476ac73a      # LONGE é a lataria do modelo visto de longe
 DADOS, VERTICES = 0x50000000, 0x60000000
 CANAIS, COR = 52, 24
 
 
-def zonas(raw):
-    """Um item por geometria, na ordem do vicerpf: os códigos dos vértices, ou None se o material não usa zonas."""
-    if raw[:4] == b'RSC8':
-        raw = raw[16:]
+def _lugares(raw):
+    """(início das cores, vértices, família do material, se há cor) de cada geometria, na ordem do vicerpf."""
     u = lambda f, o: struct.unpack_from('<' + f, raw, o)[0]
     ponteiro = lambda o: u('Q', o) - DADOS if DADOS <= u('Q', o) < DADOS + len(raw) else None
 
@@ -47,10 +45,29 @@ def zonas(raw):
     else:
         raise ValueError('modelo com uma organização que esta ferramenta não conhece')
 
-    out = []
-    for comeco, n, lugar, largura, familia, _ in geos:
-        if familia == LATARIA and largura[COR] == 4:
-            out.append(np.frombuffer(raw, 'u1', 4 * n, x + comeco + lugar[COR]).reshape(n, 4)[:, 3].copy())
-        else:
-            out.append(None)
-    return out
+    return [(x + comeco + lugar[COR], n, familia, largura[COR] == 4) for comeco, n, lugar, largura, familia, _ in geos]
+
+
+def _corpo(raw):
+    return 16 if raw[:4] == b'RSC8' else 0
+
+
+def zonas(raw):
+    """Um item por geometria, na ordem do vicerpf: os códigos dos vértices, ou None se o material não usa zonas."""
+    raw = raw[_corpo(raw):]
+    return [np.frombuffer(raw, 'u1', 4 * n, o).reshape(n, 4)[:, 3].copy() if cor and familia == LATARIA else None
+            for o, n, familia, cor in _lugares(raw)]
+
+
+def trocar(raw, mapa):
+    """O modelo com os códigos trocados pelo mapa {velho: novo}, de perto e de longe, e quantos vértices mudaram."""
+    k = _corpo(raw)
+    novo, quantos = bytearray(raw), 0
+    for o, n, familia, cor in _lugares(raw[k:]):
+        if cor and familia in (LATARIA, LONGE):
+            z = np.frombuffer(novo, 'u1', 4 * n, k + o).reshape(n, 4)[:, 3]
+            antes = z.copy()
+            for velho, para in mapa.items():
+                z[antes == velho] = para
+            quantos += int((z != antes).sum())
+    return bytes(novo), quantos

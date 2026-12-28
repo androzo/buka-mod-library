@@ -20,10 +20,9 @@ from malha import Modelo  # noqa: E402
 # o que as peças de série escondem no modelo principal (vem da ficha de cada peça no jogo)
 SOME = {'exhaust_01_mtrbk_skinbone', 'exhaust_01_mtrbk_enginerev', 'windscreen_mount', 'windscreen', 'saddlebag_l', 'saddlebag_r', 'saddlestand'}
 PINTURA = {2, 3, 4, 5}
-QUADRO = {187}
+QUADRO = {6}
 CORES = {'seat': 'Preto fosco', 'fuel_tank': 'Preto brilhante', 'mudguard_f': 'Preto brilhante', 'mudguard_r': 'Preto brilhante',
-         'swingarm_mesh': 'Preto brilhante', 'chassis': 'Preto brilhante',
-         'crashbar': 'Preto brilhante'}     # no jogo, a zona do mata-cachorro é a mesma do quadro
+         'swingarm_mesh': 'Preto brilhante', 'chassis': 'Preto brilhante'}
 PNEU = .78      # parte do raio da roda em que o pneu começa
 BORRACHA = ('cable', 'brake_cable', 'chain')
 
@@ -54,12 +53,16 @@ def main():
     def partes(peca, arquivo):
         cru = gta.original(peca, arquivo)
         m = Modelo.abrir(cru if peca == cat.NOME else gta.modelado(peca, arquivo))
-        return m, gta.codigos(peca, arquivo, m.partes)
+        t = {} if peca == cat.NOME else gta.troca_de_zonas(peca)
+        return m, [None if k is None else np.array([t.get(int(q), q) for q in k]) for k in gta.codigos(peca, arquivo, m.partes)]
 
     corpo, z = partes(moto['corpo'], gta.ficha(moto['corpo'])['niveis']['perto'])
     casca = Shell((gta.LOCAL / 'motos' / moto['nome'] / 'solto' / moto['corpo'] / 'stream' / (moto['base'] + '_hi.zft')).read_bytes())
     sobra = list(casca.levels[0])
+    ferros = next(x for x in moto['troca'] if x.startswith('ferros'))
     for p, k in zip(corpo.partes, z):
+        if p.pontos[:, 2].max() > .8:
+            continue        # o vidro de fábrica, que montar.py tira
         s = next((s for s in sobra if s.n == len(p.pontos) and np.abs(casca.points_of(s) - p.pontos).max() < .01), None)
         if s is None:
             cod = k[p.triangulos[:, 0]].astype(int) if k is not None else np.full(len(p.triangulos), -1)
@@ -92,7 +95,7 @@ def main():
 
     jogo = lambda q: cat.ACABAMENTOS.get(q, 'Preto brilhante')
     peca(cat.NOME, cat.entrada(cat.GUIDAO), onde['handlebars_mod_attach'], lambda q: 'Cromo')
-    for x in moto['troca']:
+    for x in moto['troca']:       # os ferros trocam a armação da Traseira 2
         peca(x, gta.ficha(x)['niveis']['perto'], 0, jogo)
     for x in moto['pecas'].values():
         if x == 'sissybar_allbk_02':
@@ -100,6 +103,8 @@ def main():
         arquivos, osso = next(v for v in cat.PECAS.values() if v[0][0] == x)
         cor = (lambda q: 'Cromo') if x.startswith('exhaust') else (lambda q: 'Vidro' if q == -1 else 'Cromo') if x.startswith('wind') else jogo
         for a in arquivos:
+            if cat.entrada(a) == gta.ficha(ferros)['niveis']['perto']:
+                continue
             peca(cat.NOME, cat.entrada(a), onde[osso] if osso else 0, cor)
     for k, v in sorted(codigos.items(), key=lambda x: -sum(x[1].values()))[:26]:
         print('%-46s %s' % (k, v.most_common(9)))

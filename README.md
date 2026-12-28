@@ -49,8 +49,13 @@ comparando com o jogo, e não muda nada na peça.
 
 `python ferramentas/catalogo.py` monta uma página com as peças de estrada que a Sovereign já tem, cada uma na moto.
 
+`zonas` passa uma zona da peça para o acabamento de outra (`{"187": 12}` = os ferros viram cromo). Isso muda a peça no jogo, mas só
+quando ela entra num mod que faz essa troca, como o da Heritage.
+
 ## Limites
 
+- Modelos `_mid` podem ter um segundo nível de detalhe que o vicerpf não converte. `modelar` não chega nele: veja
+  `mods/harley-davidson-heritage/niveis.py`.
 - Dá para mudar a forma, não a quantidade: vértices, triângulos e materiais ficam os mesmos. Para pôr uma forma nova no
   lugar de uma peça existe o `vicerpf fit`, que ainda não foi usado aqui.
 - Os ossos não mudam de lugar. Mãos do piloto, acelerador e manetes continuam presos ao ponto antigo.
@@ -62,6 +67,7 @@ comparando com o jogo, e não muda nada na peça.
 |---|---|---|
 | [mata-cachorro-heritage](pecas/mata-cachorro-heritage/modelar.py) | Mata-cachorro no formato das Harley Heritage: estreito em cima, com um degrau de 90 graus para descansar o pé. Fica no modelo principal da moto (`sovereign107`) | Modelo pronto e conferido. Não testado no jogo |
 | [encosto-touring-heritage](pecas/encosto-touring-heritage/modelar.py) | Encosto de garupa com almofada grande, medalhão e bagageiro reto, a partir do `sissybar_allbk_02` | Modelo pronto e conferido. Não testado no jogo |
+| [ferros-dos-baus-heritage](pecas/ferros-dos-baus-heritage/modelar.py) | Ferros em volta dos baús da Traseira 2, com a forma do jogo e cromados | Modelo pronto e conferido. Não testado no jogo |
 | [guidao-alto-heritage](pecas/guidao-alto-heritage/modelar.py) | Guidão 18 cm mais alto na Sovereign | Modelo pronto e conferido. Não testado no jogo; as mãos do piloto devem ficar na altura antiga |
 
 ## Mods
