@@ -1,18 +1,21 @@
-"""Mata-cachorro estilo touring para a Sovereign: mais largo, com cantos de raio grande e pernas levemente abertas.
+"""Mata-cachorro no formato das Harley Heritage para a Sovereign.
 
-Ele faz parte do modelo principal da moto. Só o tubo dele muda; a barra de cima e as pontas presas no quadro ficam no lugar.
+O tubo é em S: sai alto de trás do garfo, desce perto do quadro, abre para fora no meio e volta por baixo, na frente do pedal.
+Ele faz parte do modelo principal da moto. Só o tubo dele muda; o meio da barra e as pontas presas no quadro ficam no lugar.
 """
 import numpy as np
 
 from malha import varrer
 
-# linha central do lado direito, do meio da barra de cima até a ponta de baixo
-TUBO = [(0, .494, .1475), (.254, .494, .1475), (.275, .495, .1455), (.2935, .4965, .1345), (.309, .500, .120), (.3185, .504, .101), (.322, .5065, .0785),
-        (.322, .527, -.022), (.322, .5525, -.1235), (.3175, .555, -.147), (.309, .551, -.168), (.296, .541, -.187),
-        (.276, .516, -.206), (.233, .468, -.218), (.187, .4295, -.225), (.095, .395, -.2255)]
-TUBO_NOVO = [(0, .494, .1475), (.262, .494, .1475), (.298, .495, .1425), (.329, .4965, .128), (.353, .500, .105), (.368, .504, .076), (.374, .5065, .042),
-             (.378, .527, -.040), (.369, .5525, -.119), (.359, .556, -.149), (.342, .552, -.176), (.319, .540, -.197),
-             (.288, .516, -.211), (.236, .468, -.2195), (.187, .4295, -.225), (.095, .395, -.2255)]
+# linha central do lado direito, do meio da barra de cima até a ponta de baixo: um ponto em cada anel de vértices do tubo
+TUBO = [(0, .494, .1478), (.2523, .494, .1478), (.2744, .4947, .1443), (.2936, .4968, .1346), (.3087, .500, .1198),
+        (.3187, .504, .101), (.3222, .5086, .0794), (.3222, .5304, -.0222), (.3222, .5521, -.1237), (.3199, .5541, -.1462),
+        (.3134, .551, -.1668), (.3035, .5431, -.1845), (.2908, .5312, -.1978), (.2762, .5157, -.2055), (.2331, .468, -.218),
+        (.2143, .4504, -.2221), (.193, .4356, -.2246), (.1698, .4238, -.2256), (.095, .3933, -.2256)]
+TUBO_NOVO = [(0, .494, .1478), (.110, .494, .1478), (.150, .491, .142), (.178, .486, .122), (.194, .480, .092),
+             (.206, .473, .055), (.222, .466, .018), (.252, .458, -.018), (.294, .452, -.046), (.329, .450, -.075),
+             (.349, .452, -.110), (.352, .458, -.145), (.337, .465, -.178), (.308, .470, -.202), (.270, .470, -.215),
+             (.230, .461, -.2215), (.193, .4356, -.2246), (.1698, .4238, -.2256), (.095, .3933, -.2256)]
 
 
 def tubo(modelo):
@@ -30,7 +33,13 @@ def tubo(modelo):
 
 def dobrar(p):
     lado = np.where(p[:, :1] < 0, -1., 1.) * [1, 0, 0] + [0, 1, 1]
-    return varrer(p * lado, TUBO, TUBO_NOVO) * lado
+    p = p * lado
+    n = varrer(p, TUBO, TUBO_NOVO, anel=.0045)
+    # a ponta que encosta no quadro continua cortada no mesmo plano
+    ponta = (p[:, 0] < .11) & (p[:, 2] < -.2)
+    d = np.subtract(TUBO_NOVO[-1], TUBO_NOVO[-2])
+    n[ponta] += np.outer((p[ponta, 0] - n[ponta, 0]) / d[0], d)
+    return n * lado
 
 
 def modelar(modelo, nivel):
