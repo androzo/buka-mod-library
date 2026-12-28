@@ -1,5 +1,6 @@
 {
   "jogo": "X:/caminho/Grand Theft Auto VI/game",
   "vicerpf": "X:/caminho/vicerpf/vicerpf.exe",
-  "nomes": "local/nomes.txt"
+  "nomes": "local/nomes.txt",
+  "instalador": "X:/caminho/instalador-fonte"
 }

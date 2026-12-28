@@ -1,0 +1,19 @@
+{
+  "nome": "heritage",
+  "titulo": "Harley Davidson Heritage",
+  "base": "sovereign107",
+  "corpo": "mata-cachorro-heritage",
+  "troca": ["encosto-touring-heritage"],
+  "versao_de_fabrica": "610964c3",
+  "pecas": {
+    "Encosto novo (entra no Encosto 2)": "sissybar_allbk_02",
+    "Traseira 2": "rear_extras_tourbk_02",
+    "Para-brisa 1": "windshield_tourbk_01",
+    "Escape 2": "exhaust_tourbk_02"
+  },
+  "cromar": {
+    "motor e escape": "f975f74e",
+    "garfo": "218f6c1b",
+    "guidão e frisos": "d4b7553e"
+  }
+}

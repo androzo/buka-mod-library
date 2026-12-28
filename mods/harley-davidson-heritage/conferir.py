@@ -1,0 +1,87 @@
+"""Confere o pacote da moto: instala numa pasta de mods de teste, em local/, e relê as tabelas que o jogo leria.
+
+  python mods/harley-davidson-heritage/conferir.py
+"""
+import collections
+import shutil
+import struct
+import sys
+import zipfile
+
+import montar as mt
+import gta
+
+
+def main():
+    sys.stdout.reconfigure(encoding='utf8')
+    c, moto = gta.config(), mt.json.loads((mt.AQUI / 'moto.json').read_text('utf8'))
+    sys.path.insert(0, c['instalador'])
+    import shelf
+    from gta6 import Shell
+    from hashes import joaat, name64
+    from pso import Pso
+    novo, base = moto['nome'], moto['base']
+    fora = gta.LOCAL / 'motos' / novo
+    teste = fora / 'teste' / 'mods'
+    shutil.rmtree(fora / 'teste', ignore_errors=True)
+    teste.mkdir(parents=True)
+    falso = fora / 'teste' / 'carloader.dll'
+    falso.write_bytes(b'teste')
+    estante = shelf.Shelf(dict(game=str(c['jogo']), vicerpf=str(c['vicerpf'])), gta.LOCAL / 'shelf')
+    print('instalado no teste:', estante.add(fora / (novo + '.bikepack'), teste, falso)['all'])
+    jogo, ruins = estante.game, []
+    antes, depois = Pso(jogo.table('merged')), Pso((teste / 'carloader' / 'new' / 'merged.zmt').read_bytes())
+    comum = Pso(jogo.table('common'))
+    a, d = [[(p.blocks[b][0], p.name(b, o)) for b, o in p.objects()] for p in (antes, depois)]
+    if d[:len(a)] != a:
+        ruins.append('a tabela do jogo mudou para as outras motos')
+    conteudo = lambda p, x: [p.get(*q) for q in p.walk(p.blocks[x[0]][0], *x)]
+    if any(conteudo(antes, x) != conteudo(depois, y) for x, y in zip(antes.objects(), depois.objects())):
+        ruins.append('um registro que já existia ficou diferente')
+    meus = depois.objects()[len(a):]
+    velhos = {p.name(b, o) for k in jogo.records(base).values() for p in [Pso(k)] for b, o in p.objects()} - {0}
+    todos = {n for _, n in d} | {comum.name(b, o) for b, o in comum.objects()}
+    restos = collections.Counter(v for x in meus for v in conteudo(depois, x) if v in velhos or v == name64(base))
+    if restos:
+        ruins.append('ainda aponta para a original: %s' % ['%08x' % x for x in restos])
+    f = mt.Fichas(depois, comum)
+    versoes = [x for x in meus if depois.blocks[x[0]][0] == mt.VERSAO]
+    listas = [mt.lista(depois, *x)[0] for x in versoes]
+    if len({tuple(l) for l in listas}) != 1:
+        ruins.append('as versões não ficaram iguais')
+    l = listas[0]
+    fabrica = {x for y in antes.objects() if antes.blocks[y[0]][0] == mt.VERSAO for x in mt.lista(antes, *y)[0]}
+    falta = [x for x in l if x not in todos and x not in fabrica]     # o jogo já cita algumas que não existem
+    esp = collections.Counter(f.espaco(x) for x in l if x in f.pecas)
+    if falta or max(esp.values()) > 1:
+        ruins.append('peças que não existem %s ou espaço repetido' % ['%08x' % x for x in falta])
+    for nome, x in moto['pecas'].items():
+        ok = joaat('%s_%08x' % (novo, joaat(base + '_' + x))) in l
+        print('%-36s %s' % (nome, 'montada' if ok else 'FALTA'))
+        if not ok:
+            ruins.append(nome)
+    b, o = next(x for x in meus if depois.blocks[x[0]][0] == mt.CARRO)
+    print('nome %08x, som da base: %s' % (depois.get(b, o + 172, 4), depois.get(b, o + mt.SOM, 4) == joaat(base)))
+    with zipfile.ZipFile(fora / (novo + '.bikepack')) as z:
+        for x in ('_hi', '_mid', ''):
+            m = Shell(z.read('bike/%s%s.zft' % (novo, x)))
+            n = [(int(m.tris_of(s).max()), s.n) for nivel in m.levels for s in nivel]
+            if any(i >= j for i, j in n):
+                ruins.append('modelo %s: triângulo fora da malha' % x)
+            print('modelo %-5s %3d partes, %d vértices, %d ossos' % (x or 'longe', len(n), sum(j for _, j in n), len(m.bone)))
+    g = {int(v, 16): k for k, v in moto['cromar'].items()}
+    conta = collections.defaultdict(collections.Counter)
+    for x in l:
+        if x in f.pecas and (k := f.acabamento(x)):
+            e = f.espaco(x)
+            for m, _ in k.values():
+                conta[g.get(f.campo(e, mt.REGIAO) if e in f.onde else 0, 'outros')]['cromo' if m in mt.CROMO else '%08x' % m] += 1
+    for k, v in conta.items():
+        print('  %-16s %s' % (k, dict(v)))
+    if ruins:
+        sys.exit('NÃO passou:\n' + '\n'.join(ruins))
+    print('Pacote: ok')
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,196 @@
+"""Monta uma moto nova a partir de uma do jogo, sem mudar a original.
+
+  python mods/harley-davidson-heritage/montar.py
+
+Lê moto.json e escreve em local/motos/<nome>/: o pacote da moto (.bikepack) e os modelos que entram no lugar dos do jogo.
+Nada é escrito na pasta do jogo nem na de mods.
+
+Os leitores dos registros do jogo vêm do código do Bike Installer (GNU GPL v3), que não está neste repositório:
+"instalador", em local/config.json, aponta para a pasta dele.
+"""
+import json
+import re
+import struct
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+AQUI = Path(__file__).resolve().parent
+sys.path.insert(0, str(AQUI.parents[1] / 'ferramentas'))
+import gta  # noqa: E402
+
+CARRO, VERSAO, PECA, COR_FIXA = 0xe59aa857, 0x51019114, 0x0caef606, 0xb94308f5
+REGIAO, MATERIAL, TINTA = 0xca2065a9, 0x7a84e7bf, 0x2c89a8d2
+CROMO, SEM_TINTA = {0xf63e35b8, 0xed929786, 0x9ff7793e}, 0x42725904
+SOM = 176       # lugar do nome do som na ficha da moto: continua o da base
+
+
+class Fichas:
+    """Os registros de peças do jogo, procurados pelo código do nome."""
+
+    def __init__(self, *registros):
+        self.onde = {}
+        for p in registros:
+            for b, o in p.objects():
+                self.onde.setdefault(p.name(b, o), (p, b, o))
+        self.pecas = {n for n in self.onde if self.tipo(n) == PECA}
+
+    def tipo(self, n):
+        p, b, _ = self.onde[n]
+        return p.blocks[b][0]
+
+    def campo(self, n, nome):
+        p, b, o = self.onde[n]
+        return next((p.get(b, o + f[1], 4) for f in p.st[p.blocks[b][0]][1] if f[0] == nome), 0)
+
+    def espaco(self, n):
+        p, b, o = self.onde[n]
+        return p.get(b, o + [h for h, _ in p.hashes(PECA)][1], 4)
+
+    def acabamento(self, n):
+        """{região: (material, tinta)} de uma peça de acabamento."""
+        p, b, o = self.onde[n]
+        r = [p.get(*q) for q in p.walk(PECA, b, o)][3:]
+        return {self.campo(x, REGIAO): (self.campo(x, MATERIAL), self.campo(x, TINTA))
+                for x in r if x in self.onde and self.tipo(x) == COR_FIXA}
+
+
+def lista(p, b, o):
+    n, tb, to = p.target(p.blocks[b][1], o + 32, 0x5c)
+    return [p.get(tb, to + 4 * i, 4) for i in range(n)], tb
+
+
+def montar_lista(f, atual, pecas, grupos):
+    """As peças com que a moto nasce: as de fábrica, com as escolhidas no lugar e o cromo onde ele existe."""
+    por = {}
+    for x in atual:
+        por[f.espaco(x) if x in f.pecas else x] = x
+    for x in pecas:
+        if x not in f.pecas:
+            sys.exit('a peça %08x não existe na base' % x)
+        por[f.espaco(x)] = x
+    opcoes = {}
+    for n in sorted(f.pecas):
+        opcoes.setdefault(f.espaco(n), []).append(n)
+    cromados, faltam = [], []
+    for e, x in list(por.items()):
+        grupo = f.campo(e, REGIAO) if e in f.onde else 0
+        if x not in f.pecas or grupo not in grupos or not (de := f.acabamento(x)):
+            continue
+        if all(m in CROMO for m, _ in de.values()):
+            cromados.append(e)
+            continue
+        ha = [n for n in opcoes[e] if (k := f.acabamento(n)) and set(k) >= set(de) and all(m in CROMO and t == SEM_TINTA for m, t in k.values())]
+        if ha:
+            por[e] = ha[0]
+            cromados.append(e)
+        else:
+            faltam.append('%08x' % e)
+    return list(por.values()), len(cromados), faltam
+
+
+def arrumar(d, velho, novo):
+    """O modelo em blocos inteiros de 64 KB, como o carregador entrega ao jogo, e com o nome novo por dentro."""
+    v, g = (x & ~15 for x in struct.unpack_from('<2I', d, 8))
+    fv, fg = (x & 15 for x in struct.unpack_from('<2I', d, 8))
+    dados, pontos = bytearray(d[16:16 + v]), bytes(d[16 + v:])
+    if len(dados) != v or len(pontos) != g:
+        sys.exit('modelo com um cabeçalho que esta ferramenta não conhece')
+    for fim in (b'\0', b'.#ft\0'):
+        a, b = velho.encode() + fim, novo.encode() + fim
+        if len(b) > len(a):
+            sys.exit('o nome novo tem de ser no máximo tão comprido quanto o da base')
+        dados, n = re.subn(rb'(?<![a-z0-9_])' + re.escape(a), b.ljust(len(a), b'\0'), dados)
+        if not n:
+            sys.exit('não achei o nome %s dentro do modelo' % velho)
+    dados = bytearray(dados)
+    mapa = struct.unpack_from('<Q', dados, 8)[0] - 0x50000000
+    dados[mapa + 8:mapa + 10] = b'\1\1'
+    dados += bytes(-v % 0x10000)
+    pontos += bytes(-g % 0x10000)
+    return struct.pack('<4s3I', d[:4], struct.unpack_from('<I', d, 4)[0], len(dados) | fv, len(pontos) | fg) + bytes(dados) + pontos
+
+
+def main():
+    sys.stdout.reconfigure(encoding='utf8')
+    c, moto = gta.config(), json.loads((AQUI / 'moto.json').read_text('utf8'))
+    if 'instalador' not in c:
+        sys.exit('Ponha em local/config.json o "instalador": a pasta com o código do Bike Installer.')
+    sys.path.insert(0, c['instalador'])
+    import game
+    from hashes import joaat, name64
+    from lists import loose
+    from pso import Pso
+    novo, base = moto['nome'], moto['base']
+    jogo = game.Game(c['jogo'], c['vicerpf'], gta.LOCAL / 'cache')
+    crus = jogo.records(base)
+    reg = {k: Pso(v) for k, v in crus.items()}
+    info = reg['vehicleinfo']
+    f = Fichas(info, Pso(jogo.table('common')), Pso(jogo.table('merged')))
+
+    versoes = [(b, o) for b, o in info.objects() if info.blocks[b][0] == VERSAO]
+    b, o = next(x for x in versoes if info.name(*x) == int(moto['versao_de_fabrica'], 16))
+    atual, bloco = lista(info, b, o)
+    pecas = [joaat(base + '_' + x) for x in moto['pecas'].values()]
+    itens, n, faltam = montar_lista(f, atual, pecas, {int(x, 16) for x in moto['cromar'].values()})
+    print('%d peças de série, %d regiões cromadas; sem opção de cromo: %s' % (len(itens), n, ', '.join(faltam) or 'nenhuma'))
+
+    # nomes próprios para tudo que a base define, senão o jogo acharia dois registros com o mesmo nome
+    nomes = {p.name(b, o) for p in reg.values() for b, o in p.objects()} - {0}
+    n64 = name64(base), name64(novo)
+    troca = {x: joaat('%s_%08x' % (novo, x)) for x in nomes}
+    troca[joaat(base)] = joaat(novo)
+    troca[n64[0] & 0xffffffff] = n64[1] & 0xffffffff
+    if len(set(troca.values())) != len(troca) or set(troca.values()) & set(f.onde):
+        sys.exit('dois registros ficaram com o mesmo nome')
+    # toda versão de fábrica passa a ter a mesma lista, para a moto nascer sempre igual
+    for b, o in versoes:
+        q = info.alloc(info.blocks[bloco][0], struct.pack('<%dI' % len(itens), *itens), 16)
+        struct.pack_into('<2IQ', info.blocks[b][1], o + 32, len(itens), len(itens), (q[0] + 1) | q[1] << 20)
+    for p in reg.values():
+        for b, o, w in {q for x in p.objects() for q in p.walk(p.blocks[x[0]][0], *x)}:
+            v = p.get(b, o, w)
+            if w == 8 and v == n64[0]:
+                p.put(b, o, 8, n64[1])
+            elif w == 4 and v in troca:
+                p.put(b, o, 4, troca[v])
+    b, o = next(x for x in info.objects() if info.blocks[x[0]][0] == CARRO)
+    info.put(b, o + SOM, 4, joaat(base))
+
+    fora = gta.LOCAL / 'motos' / novo
+    solto = fora / 'solto'
+    for x in [moto['corpo'], *moto['troca']]:
+        r = subprocess.run([str(c['vicerpf']), '--names', str(c['nomes']), 'mod', 'pack', '--loose', '-o', str(solto / x), str(c['jogo']),
+                            str(gta.LOCAL / 'mods' / x)], capture_output=True)
+        if r.returncode:
+            sys.exit(r.stderr.decode('utf8', 'replace'))
+    corpo = {x: arrumar((solto / moto['corpo'] / 'stream' / (base + x + '.zft')).read_bytes(), base + x, novo + x) for x in ('', '_mid', '_hi')}
+    for x in moto['troca']:
+        for a in sorted((solto / x / 'stream').glob('*.zft')):
+            (fora / 'troca').mkdir(exist_ok=True)
+            (fora / 'troca' / a.name).write_bytes(arrumar(a.read_bytes(), a.stem, a.stem))
+            print('no lugar do modelo do jogo:', a.name)
+    from gta6 import Shell
+    from psin import Psin
+    mapa = Psin(jogo.table('map'))
+    raiz = mapa.at(mapa.root)
+    onde, m = mapa.field(mapa.blocks[raiz[0]][0], raiz, 0xb411fa7e)
+    linha = next(a for a in (mapa.at(mapa.u64(x)) for x in mapa.items(onde, m[2])) if mapa.blocks[a[0]][0] == 0x35113883 and mapa.u64(a, 8) == n64[0])
+    caixa = struct.unpack_from('<3f4x3f', mapa.rec(linha), 80)
+    Shell(corpo['_hi'])
+    pack = dict(format=1, name=novo, base=base, title=moto['titulo'], credit={}, handling={}, lamps={}, box=caixa)
+    leia = '%s: moto nova feita a partir da %s do jogo. Nome para chamar: %s\n' % (moto['titulo'], base, novo)
+    arq = fora / (novo + '.bikepack')
+    with zipfile.ZipFile(arq, 'w', zipfile.ZIP_DEFLATED) as z:
+        z.writestr('pack.json', json.dumps(pack, indent=1))
+        z.writestr('README.txt', leia)
+        for x, d in corpo.items():
+            z.writestr('bike/%s%s.zft' % (novo, x), d)
+        for k, p in reg.items():
+            z.writestr('bike/%s.zmt' % k, loose(p.build()))
+    print('%s (%.1f MB)' % (arq, arq.stat().st_size / 1e6))
+
+
+if __name__ == '__main__':
+    main()

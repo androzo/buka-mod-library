@@ -15,10 +15,10 @@ from malha import Modelo
 BASE = 'levels.rpf/levels/americas/vehicles/vehicles_motorbikes.rpf/sovereign107'
 NOME = 'catalogo-sovereign'
 GUIDAO = 'handlebars_stock'
-PROTETOR = 'mata-cachorro-sovereign'     # este não é um arquivo à parte: fica no modelo principal da moto
+PROTETOR = 'mata-cachorro-heritage'     # este não é um arquivo à parte: fica no modelo principal da moto
 # nome na página: (arquivos, osso da moto em que a peça encaixa)
 PECAS = {
-    'Encosto novo': (['@encosto-touring-sovereign'], None),     # @ é uma peça de pecas/, já modelada
+    'Encosto novo': (['@encosto-touring-heritage'], None),     # @ é uma peça de pecas/, já modelada
     'Traseira 1': (['rear_extras_tourbk_01', 'rear_extras_tourbk_01_frame'], None),
     'Traseira 2': (['rear_extras_tourbk_02', 'rear_extras_tourbk_02_frame'], None),
     'Traseira 3': (['rear_extras_allbk_01', 'rear_extras_allbk_01_frame'], None),

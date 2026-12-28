@@ -26,11 +26,11 @@ Arquivos do jogo nunca entram no repositório. Ele guarda só a receita, e cada 
 
 ```
 python ferramentas/gta.py buscar "sovereign107*"
-python ferramentas/gta.py extrair levels.rpf/.../sovereign107_handlebars_stock_hi.zft guidao-alto-sovereign
-python ferramentas/gta.py medir guidao-alto-sovereign
-python ferramentas/gta.py modelar guidao-alto-sovereign
-python ferramentas/gta.py ver guidao-alto-sovereign
-python ferramentas/gta.py conferir guidao-alto-sovereign
+python ferramentas/gta.py extrair levels.rpf/.../sovereign107_handlebars_stock_hi.zft guidao-alto-heritage
+python ferramentas/gta.py medir guidao-alto-heritage
+python ferramentas/gta.py modelar guidao-alto-heritage
+python ferramentas/gta.py ver guidao-alto-heritage
+python ferramentas/gta.py conferir guidao-alto-heritage
 ```
 
 `extrair` traz as versões de perto, médio e longe. `ver` faz uma página 3D com antes, depois e os dois juntos.
@@ -60,6 +60,12 @@ comparando com o jogo, e não muda nada na peça.
 
 | Peça | O que é | Estado |
 |---|---|---|
-| [mata-cachorro-sovereign](pecas/mata-cachorro-sovereign/modelar.py) | Mata-cachorro no formato das Harley Heritage: estreito em cima, com um degrau de 90 graus para descansar o pé. Fica no modelo principal da moto (`sovereign107`) | Modelo pronto e conferido. Não testado no jogo |
-| [encosto-touring-sovereign](pecas/encosto-touring-sovereign/modelar.py) | Encosto de garupa com almofada grande, medalhão e bagageiro reto, a partir do `sissybar_allbk_02` | Modelo pronto e conferido. Não testado no jogo |
-| [guidao-alto-sovereign](pecas/guidao-alto-sovereign/modelar.py) | Guidão 18 cm mais alto na Sovereign | Modelo pronto e conferido. Não testado no jogo; as mãos do piloto devem ficar na altura antiga |
+| [mata-cachorro-heritage](pecas/mata-cachorro-heritage/modelar.py) | Mata-cachorro no formato das Harley Heritage: estreito em cima, com um degrau de 90 graus para descansar o pé. Fica no modelo principal da moto (`sovereign107`) | Modelo pronto e conferido. Não testado no jogo |
+| [encosto-touring-heritage](pecas/encosto-touring-heritage/modelar.py) | Encosto de garupa com almofada grande, medalhão e bagageiro reto, a partir do `sissybar_allbk_02` | Modelo pronto e conferido. Não testado no jogo |
+| [guidao-alto-heritage](pecas/guidao-alto-heritage/modelar.py) | Guidão 18 cm mais alto na Sovereign | Modelo pronto e conferido. Não testado no jogo; as mãos do piloto devem ficar na altura antiga |
+
+## Mods
+
+| Mod | O que é | Estado |
+|---|---|---|
+| [Harley Davidson Heritage](mods/harley-davidson-heritage/MOD.md) | Moto nova a partir da Sovereign, preta e cromada, com o mata-cachorro e o encosto daqui | Pacote montado e conferido. Não testado no jogo |
