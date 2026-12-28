@@ -60,5 +60,6 @@ comparando com o jogo, e não muda nada na peça.
 
 | Peça | O que é | Estado |
 |---|---|---|
+| [mata-cachorro-sovereign](pecas/mata-cachorro-sovereign/modelar.py) | Mata-cachorro 11 cm mais largo, com cantos redondos. Fica no modelo principal da moto (`sovereign107`) | Modelo pronto e conferido. Não testado no jogo |
 | [encosto-touring-sovereign](pecas/encosto-touring-sovereign/modelar.py) | Encosto de garupa com almofada grande, medalhão e bagageiro reto, a partir do `sissybar_allbk_02` | Modelo pronto e conferido. Não testado no jogo |
 | [guidao-alto-sovereign](pecas/guidao-alto-sovereign/modelar.py) | Guidão 18 cm mais alto na Sovereign | Modelo pronto e conferido. Não testado no jogo; as mãos do piloto devem ficar na altura antiga |

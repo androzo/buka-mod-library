@@ -1,0 +1,9 @@
+{
+  "nome": "mata-cachorro-sovereign",
+  "descricao": "Mata-cachorro estilo touring, no modelo principal da Sovereign",
+  "niveis": {
+    "perto": "levels.rpf/levels/americas/vehicles/vehicles_motorbikes.rpf/sovereign107_hi.zft",
+    "médio": "levels.rpf/levels/americas/vehicles/vehicles_motorbikes.rpf/sovereign107_mid.zft",
+    "longe": "levels.rpf/levels/americas/vehicles/vehicles_motorbikes.rpf/sovereign107.zft"
+  }
+}

@@ -173,15 +173,13 @@ def cmd_modelar(a):
 
 
 def codigos(peca, entrada, partes):
-    """Os códigos de acabamento de cada parte, lidos do arquivo original."""
+    """Os códigos de acabamento de cada parte, lidos do arquivo original. None onde não dá para ler, como nas rodas."""
     f = original(peca, entrada).with_suffix('')
     if not f.is_file():
         return [None] * len(partes)
     z = zonas(f.read_bytes())
     r = [z[p.geometria] for p in partes]
-    if any(k is not None and len(k) != len(p.pontos) for k, p in zip(r, partes)):
-        raise ValueError('as zonas de acabamento não batem com o modelo')
-    return r
+    return [k if k is not None and len(k) == len(p.pontos) else None for k, p in zip(r, partes)]
 
 
 def cmd_ver(a):
