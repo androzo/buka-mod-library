@@ -41,6 +41,7 @@ No `modelar.py`, x aponta para a direita, y para a frente e z para cima, em metr
 - `parte.soltas()`: separa a peça nos pedaços que não encostam uns nos outros.
 - `parte.deformar(f, quais)`: move os vértices e acerta as normais.
 - `varrer(pontos, velha, nova)`: muda o caminho de um tubo sem mudar a grossura.
+- `varrer(..., corte)`: o mesmo para tubos que se encontram no meio da peça, como um arco.
 - `suave(x, a, b)`: passagem suave de 0 a 1.
 
 Em `peca.json`, `acabamentos` diz como cada zona do modelo aparece na página 3D (cromo, borracha...). É escolhido à mão,
@@ -59,4 +60,5 @@ comparando com o jogo, e não muda nada na peça.
 
 | Peça | O que é | Estado |
 |---|---|---|
+| [encosto-touring-sovereign](pecas/encosto-touring-sovereign/modelar.py) | Encosto de garupa com almofada grande, medalhão e bagageiro reto, a partir do `sissybar_allbk_02` | Modelo pronto e conferido. Não testado no jogo |
 | [guidao-alto-sovereign](pecas/guidao-alto-sovereign/modelar.py) | Guidão 18 cm mais alto na Sovereign | Modelo pronto e conferido. Não testado no jogo; as mãos do piloto devem ficar na altura antiga |

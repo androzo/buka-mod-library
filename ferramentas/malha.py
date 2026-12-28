@@ -184,11 +184,14 @@ def curva(pontos, n=60):
     return np.concatenate(r + [c[-2:-1]])
 
 
-def varrer(pontos, velha, nova):
+def varrer(pontos, velha, nova, corte=0):
     """Leva um tubo da linha central velha para a nova sem mudar a grossura.
 
     As duas linhas têm o mesmo número de pontos, e cada ponto de uma corresponde ao da outra. Onde as duas têm a mesma
     direção, a peça só anda; fora das pontas, ela anda junto com a ponta.
+
+    corte: para um tubo do lado direito que encontra o seu espelho em x = 0, mesmo em diagonal. O penúltimo ponto das
+    linhas fica em x = 0, e a emenda diagonal vai virando reta nos últimos `corte` metros de x.
     """
     A, B = curva(velha), curva(nova)
     ta, tb = np.gradient(A, axis=0), np.gradient(B, axis=0)
@@ -198,9 +201,17 @@ def varrer(pontos, velha, nova):
     i = np.linalg.norm(P[:, None] - d - u[..., None] * e, axis=2).argmin(1)
     u = u[np.arange(len(P)), i][:, None]
     entre = lambda X: X[i] * (1 - u) + X[i + 1] * u
-    a, b = entre(ta), entre(tb)
+    a, v = entre(ta), P - entre(A)
+    if corte:
+        s = np.concatenate([[0], np.cumsum(np.linalg.norm(e, axis=1))])
+        fim = len(A) - 1 - (len(A) - 1) // (len(velha) - 1)
+        inclina = np.maximum(-a[:, 0] / np.linalg.norm(a, axis=1), .2)
+        t = np.minimum(entre(s[:, None])[:, 0] - v[:, 0] / inclina * (1 - suave(P[:, 0], 0, corte)), s[fim])
+        t = np.interp(t, s, np.arange(len(s)))
+        i = np.minimum(t.astype(int), len(A) - 2)
+        u = (t - i)[:, None]
+    b = entre(tb)
     a, b = a / np.linalg.norm(a, axis=1, keepdims=True), b / np.linalg.norm(b, axis=1, keepdims=True)
-    v = P - entre(A)
     # menor giro que leva a direção a até a direção b (Rodrigues)
     w = np.cross(a, b)
     c = (a * b).sum(1, keepdims=True)

@@ -1,4 +1,4 @@
-"""Página 3D com as peças de estrada que o jogo já tem para a Sovereign, cada uma montada na moto.
+"""Página 3D com as peças de estrada que o jogo já tem para a Sovereign, e as nossas, cada uma montada na moto.
 
   python ferramentas/catalogo.py
 """
@@ -17,6 +17,7 @@ NOME = 'catalogo-sovereign'
 GUIDAO = 'handlebars_stock'
 # nome na página: (arquivos, osso da moto em que a peça encaixa)
 PECAS = {
+    'Encosto novo': (['@encosto-touring-sovereign'], None),     # @ é uma peça de pecas/, já modelada
     'Traseira 1': (['rear_extras_tourbk_01', 'rear_extras_tourbk_01_frame'], None),
     'Traseira 2': (['rear_extras_tourbk_02', 'rear_extras_tourbk_02_frame'], None),
     'Traseira 3': (['rear_extras_allbk_01', 'rear_extras_allbk_01_frame'], None),
@@ -35,8 +36,8 @@ PECAS = {
     'Garfo 3': (['forks_tourbk_03'], 'forks_mod_attach'),
 }
 # só para a página; os que não estão aqui aparecem em cobre
-ACABAMENTOS = {**dict.fromkeys([11, 12, 26, 42, 140, 142, 156, 157, 164], 'Cromo'), **dict.fromkeys([31, 44], 'Metal polido'),
-               **dict.fromkeys([9, 38, 45, 49, 121, 194], 'Preto fosco'), 43: 'Borracha'}
+ACABAMENTOS = {**dict.fromkeys([11, 12, 26, 42, 140, 142, 156, 157, 164], 'Cromo'), **dict.fromkeys([31, 44, 96], 'Metal polido'),
+               **dict.fromkeys([9, 38, 45, 46, 49, 121, 194], 'Preto fosco'), 43: 'Borracha'}
 
 
 def entrada(n):
@@ -46,13 +47,17 @@ def entrada(n):
 def main():
     sys.stdout.reconfigure(encoding='utf8')
     c = gta.config()
-    arquivos = ['', GUIDAO] + [a for l, _ in PECAS.values() for a in l]
+    arquivos = ['', GUIDAO] + [a for l, _ in PECAS.values() for a in l if a[0] != '@']
     falta = [a for a in arquivos if not gta.original(NOME, entrada(a)).is_file()]
     with ThreadPoolExecutor(6) as x:
         for a, (ok, msg) in zip(falta, x.map(lambda a: gta.tirar(c, NOME, entrada(a)), falta)):
             if not ok:
                 sys.exit('%s: %s' % (a, msg))
     modelos = {a: Modelo.abrir(gta.original(NOME, entrada(a))) for a in arquivos}
+    origem = {a: (NOME, entrada(a)) for a in arquivos}
+    for a in [a for l, _ in PECAS.values() for a in l if a[0] == '@']:
+        origem[a] = a[1:], gta.ficha(a[1:])['niveis']['perto']
+        modelos[a] = Modelo.abrir(gta.modelado(*origem[a]))
     ossos = modelos[''].ossos()
     lo, hi = modelos[''].caixa
     centro = (lo + hi) / 2
@@ -66,18 +71,17 @@ def main():
 
     for p in modelos[''].partes:
         por('antes', '*', 'Moto', p.pontos, p.normais, p.triangulos)
+    for p in modelos[GUIDAO].partes:     # o guidão de fábrica, que só some quando a peça é outro guidão
+        por('antes', '*g', 'Moto', p.pontos + ossos['handlebars_mod_attach'], p.normais, p.triangulos)
     for nome, (l, osso) in PECAS.items():
         onde = ossos[osso] if osso else np.zeros(3)
         caixas = [modelos[a].caixa for a in l]
         a0, b0 = np.min([k[0] for k in caixas], 0), np.max([k[1] for k in caixas], 0)
         zoom = 1.5 / np.linalg.norm(b0 - a0)
         print('%-13s %3.0f x %3.0f x %3.0f cm' % (nome, *(b0 - a0) * 100))
-        if nome != 'Guidão':
-            for p in modelos[GUIDAO].partes:
-                por('antes', nome, 'Moto', p.pontos + ossos['handlebars_mod_attach'], p.normais, p.triangulos)
         for a in l:
             m = modelos[a]
-            for p, z in zip(m.partes, gta.codigos(NOME, entrada(a), m.partes)):
+            for p, z in zip(m.partes, gta.codigos(*origem[a], m.partes)):
                 T = p.triangulos
                 g = np.full(len(T), 'Outros', object) if z is None else np.array([ACABAMENTOS.get(int(k), 'A definir') for k in z[T[:, 0]]], object)
                 for k in sorted(set(g)):
@@ -88,8 +92,8 @@ def main():
     for velho, novo in [('/*DADOS*/[]', json.dumps(out)), ('{{NOME}}', 'Peças da Sovereign'),
                         ("[['antes','Original'],['depois','Novo'],['juntos','Juntos']]", "[['antes','Na moto'],['depois','Só a peça']]"),
                         ('<legend>Versão</legend>', '<legend>Mostrar</legend>'), ('<legend>Detalhe</legend>', '<legend>Peça</legend>'),
-                        ('[...new Set(D.map(d=>d.l))]', "[...new Set(D.map(d=>d.l))].filter(l=>l!='*')"),
-                        ('m.l!=nivel||', "(m.l!=nivel&&m.l!='*')||"),
+                        ('[...new Set(D.map(d=>d.l))]', "[...new Set(D.map(d=>d.l))].filter(l=>l[0]!='*')"),
+                        ('m.l!=nivel||', "(m.l!=nivel&&m.l!='*'&&(m.l!='*g'||nivel=='Guidão'))||"),
                         ('const ACAB={', "const ACAB={'Moto':[[.17,.18,.19],.6,0],'A definir':[[.42,.10,.03],.28,0],'Outros':[[.45,.50,.54],.3,0],"),
                         ('<p id="medida"></p>', '<p id="medida" hidden></p>'),
                         ("Piloto:[-112,30]", "Piloto:[-40,20]")]:
