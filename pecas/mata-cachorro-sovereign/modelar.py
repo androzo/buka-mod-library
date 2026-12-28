@@ -1,7 +1,7 @@
 """Mata-cachorro no formato das Harley Heritage para a Sovereign.
 
 O tubo sai alto de trás do garfo, desce reto perto do quadro, dobra em 90 graus num trecho horizontal, onde o piloto
-descansa o pé, desce de novo e volta por baixo, na frente do pedal. Visto de lado, ele é reto de cima até embaixo.
+descansa o pé, desce de novo, volta reto por baixo e dobra para trás até o quadro. Visto de lado, ele é reto de cima até embaixo.
 Ele faz parte do modelo principal da moto. Só o tubo dele muda; o meio da barra e as pontas presas no quadro ficam no lugar.
 """
 import numpy as np
@@ -15,8 +15,8 @@ TUBO = [(0, .494, .1478), (.2523, .494, .1478), (.2744, .4947, .1443), (.2936, .
         (.2143, .4504, -.2221), (.193, .4356, -.2246), (.1698, .4238, -.2256), (.095, .3933, -.2256)]
 TUBO_NOVO = [(0, .494, .1478), (.138, .494, .1478), (.163, .4935, .139), (.176, .492, .116), (.179, .489, .085),
              (.183, .4836, .004), (.1915, .482, -.0195), (.2145, .4813, -.028), (.325, .4813, -.028), (.350, .4806, -.038),
-             (.360, .4788, -.063), (.361, .4713, -.166), (.350, .4695, -.195), (.323, .469, -.2085), (.285, .468, -.2145),
-             (.235, .459, -.2205), (.193, .4356, -.2246), (.1698, .4238, -.2256), (.095, .3933, -.2256)]
+             (.360, .4788, -.063), (.361, .4713, -.166), (.350, .4695, -.195), (.323, .469, -.2095), (.160, .468, -.2225),
+             (.139, .461, -.2235), (.1285, .442, -.2245), (.1215, .4135, -.2253), (.095, .3933, -.2256)]
 
 
 def tubo(modelo):
