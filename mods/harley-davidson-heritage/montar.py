@@ -19,6 +19,7 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI.parents[1] / 'ferramentas'))
 import gta  # noqa: E402
+import malha_nova  # noqa: E402
 import niveis  # noqa: E402
 import numpy as np  # noqa: E402
 import zonas  # noqa: E402
@@ -170,6 +171,27 @@ def ajustar(moto, m, nivel):
             gta.carregar(x, 'acompanhar')(m, nivel)
 
 
+def malhas_novas(c, x, pasta):
+    """Grava a malha das peças que têm nova() no lugar da malha do jogo. Devolve se a peça é desse tipo."""
+    r = gta.carregar(x, '__dict__')
+    if 'nova' not in r:
+        return False
+    molde = next(iter(gta.ficha(x)['niveis'].values())).rsplit('/', 1)[0]
+    modelos = []
+    for fim in r['ARQUIVOS']:
+        e = '%s/%s%s.zft' % (molde, r['MODELOS'], fim)
+        if not gta.original(x, e).is_file() and not (ok := gta.tirar(c, x, e))[0]:
+            sys.exit(ok[1])
+        modelos.append(malha_nova.abrir(gta.original(x, e).with_suffix('').read_bytes()))
+    valores = malha_nova.amostras(modelos)
+    for a in sorted(pasta.glob('*.zft')):
+        fim = next(f for f in ('_hi', '_mid', '') if a.stem.endswith(f))
+        d, conta = malha_nova.trocar(a.read_bytes(), [r['nova'](n) for n in r['ARQUIVOS'][fim]], valores)
+        a.write_bytes(d)
+        print('%s: malha nova, %s' % (a.name, ', '.join('%d vértices e %d triângulos' % q for q in conta)))
+    return True
+
+
 def corpo_da_moto(moto, destino):
     """Copia o modelo principal com os ajustes."""
     peca = moto['corpo']
@@ -236,6 +258,8 @@ def main():
                             str(fora / 'corpo' if x == moto['corpo'] else gta.LOCAL / 'mods' / x)], capture_output=True)
         if r.returncode:
             sys.exit(r.stderr.decode('utf8', 'replace'))
+        if malhas_novas(c, x, solto / x / 'stream'):
+            continue
         for a in sorted((solto / x / 'stream').glob('*_mid.zft')):
             def fazer(m, x=x):
                 gta.carregar(x)(m, 'médio')

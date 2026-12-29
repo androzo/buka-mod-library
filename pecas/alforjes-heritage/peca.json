@@ -1,0 +1,14 @@
+{
+  "nome": "alforjes-heritage",
+  "descricao": "Alforjes de couro com tachas, no estilo da Heritage Softail, no lugar dos baús da Traseira 2",
+  "acabamentos": {
+    "Couro preto": [9],
+    "Metal polido": [31],
+    "Preto brilhante": [107, 108]
+  },
+  "niveis": {
+    "perto": "levels.rpf/levels/americas/vehicles/vehicles_motorbikes.rpf/sovereign107_rear_extras_tourbk_02_hi.zft",
+    "médio": "levels.rpf/levels/americas/vehicles/vehicles_motorbikes.rpf/sovereign107_rear_extras_tourbk_02_mid.zft",
+    "longe": "levels.rpf/levels/americas/vehicles/vehicles_motorbikes.rpf/sovereign107_rear_extras_tourbk_02.zft"
+  }
+}

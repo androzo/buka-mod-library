@@ -11,6 +11,7 @@ import sys
 
 import montar as mt
 import gta
+import malha_nova
 import numpy as np
 
 sys.path.insert(0, str(mt.AQUI.parents[1] / 'ferramentas'))
@@ -63,7 +64,6 @@ def main():
     corpo, z = partes(moto['corpo'], gta.ficha(moto['corpo'])['niveis']['perto'])
     casca = Shell((gta.LOCAL / 'motos' / moto['nome'] / 'solto' / moto['corpo'] / 'stream' / (moto['base'] + '_hi.zft')).read_bytes())
     sobra = list(casca.levels[0])
-    ferros = next(x for x in moto['troca'] if x.startswith('ferros'))
     for p, k in zip(corpo.partes, z):
         if np.ptp(p.pontos, axis=0).max() < .001:
             continue        # o vidro de fábrica, que montar.py encolheu
@@ -106,8 +106,15 @@ def main():
     jogo = lambda q: cat.ACABAMENTOS.get(q, 'Preto brilhante')
     guidao = next(x for x in moto['troca'] if x.startswith('guidao'))
     peca(guidao, gta.ficha(guidao)['niveis']['perto'], onde['handlebars_mod_attach'], lambda q: 'Borracha' if q == 43 else cat.ACABAMENTOS.get(q, 'Cromo'))
+    novas = [x for x in moto['troca'] if 'nova' in gta.carregar(x, '__dict__')]
+    for x in novas:         # malha nova: lida do arquivo que vai para o jogo
+        P, N, T, z = malha_nova.ler(next((gta.LOCAL / 'motos' / moto['nome'] / 'solto' / x / 'stream').glob('*_hi.zft')).read_bytes())
+        g = np.array([jogo(int(q)) for q in z[T[:, 0]]])
+        for m in set(g):
+            por(m, P, N, T[g == m])
+    trocados = {gta.ficha(x)['niveis']['perto'] for x in moto['troca']}
     for x in moto['troca']:       # os ferros trocam a armação da Traseira 2
-        if x == guidao:
+        if x == guidao or x in novas:
             continue
         peca(x, gta.ficha(x)['niveis']['perto'], 0, jogo)
     for x in moto['pecas'].values():
@@ -116,7 +123,7 @@ def main():
         arquivos, osso = next(v for v in cat.PECAS.values() if v[0][0] == x)
         cor = (lambda q: 'Cromo') if x.startswith('exhaust') else (lambda q: 'Vidro' if q == -1 else 'Cromo') if x.startswith('wind') else jogo
         for a in arquivos:
-            if cat.entrada(a) == gta.ficha(ferros)['niveis']['perto']:
+            if cat.entrada(a) in trocados:
                 continue
             peca(cat.NOME, cat.entrada(a), onde[osso] if osso else 0, cor)
     for k, v in sorted(codigos.items(), key=lambda x: -sum(x[1].values()))[:26]:

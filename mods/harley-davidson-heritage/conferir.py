@@ -10,6 +10,7 @@ import zipfile
 
 import montar as mt
 import gta
+import malha_nova
 import numpy as np
 import zonas
 
@@ -91,6 +92,20 @@ def main():
             for a in (fora / 'solto' / x / 'stream').glob('*.zft'):
                 if zonas.trocar(a.read_bytes(), {velho: velho ^ 1})[1]:
                     ruins.append('%s: sobrou cor na zona %d' % (a.name, velho))
+    for x in moto['troca']:         # malha nova: o arquivo pronto é relido e comparado com o desenho (o vicerpf não aceita modelo que muda de tamanho)
+        r = gta.carregar(x, '__dict__')
+        for a in sorted((fora / 'troca').glob('*.zft')) if 'nova' in r else []:
+            if not any(a.stem == e.rsplit('/', 1)[1][:-4] for e in gta.ficha(x)['niveis'].values()):
+                continue
+            fim = next(q for q in ('_hi', '_mid', '') if a.stem.endswith(q))
+            for i, nivel in enumerate(r['ARQUIVOS'][fim]):
+                P, N, T, z = malha_nova.ler(a.read_bytes(), i)
+                quer = malha_nova.juntar(r['nova'](nivel))
+                erro = max(np.abs(np.sort(P[T].mean(1), 0) - np.sort(quer[0][quer[2]].mean(1), 0)).max(), np.abs(P - quer[0]).max())
+                contra = int(((np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]) * N[T].sum(1)).sum(1) < -1e-9).sum())
+                print('%s, %s: %d triângulos, erro máximo %.3f mm' % (a.name, nivel, len(T), erro * 1000))
+                if len(T) != len(quer[2]) or erro > 1e-4 or contra or not np.array_equal(z, quer[3]):
+                    ruins.append('%s, %s: a malha gravada não é a desenhada (%d faces viradas)' % (a.name, nivel, contra))
     g = {int(v, 16): k for k, v in moto['cromar'].items()}
     conta = collections.defaultdict(collections.Counter)
     for x in l:
