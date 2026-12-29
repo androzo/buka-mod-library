@@ -2,8 +2,8 @@
 
 Moto nova para o modo história, feita a partir da Sovereign 107 do jogo. A Sovereign continua existindo.
 
-**Estado:** em 28/12/2026 ela apareceu no jogo pelo nome `heritage`, mas com peças sorteadas da Sovereign e com as mãos do piloto baixas.
-O pacote corrigido está montado e conferido fora do jogo, e ainda não foi testado nele.
+**Estado:** no segundo teste no jogo (28/12/2026) as peças escolhidas apareceram, mas a moto veio sem rodas, com o tanque de fogo laranja e com os
+alforjes borrados. Os três defeitos estão corrigidos e conferidos fora do jogo, e a correção ainda não foi testada nele.
 
 ## Como ela nasce
 
@@ -16,7 +16,7 @@ O pacote corrigido está montado e conferido fora do jogo, e ainda não foi test
 | Ferros dos baús | [ferros-dos-baus-heritage](../../pecas/ferros-dos-baus-heritage/modelar.py): escondidos dentro dos alforjes. `COM_FERROS = True` traz de volta, cromados |
 | Guidão | [guidao-alto-heritage](../../pecas/guidao-alto-heritage/modelar.py), 18 cm mais alto, cromado. Os retrovisores e os cabos, que ficam no modelo da moto, sobem junto |
 | Pneus | Faixa branca do jogo (White Wall III), com a lateral e a banda da versão da Sovereign que já sai com ela. Aro em 66% da roda (era 75%), o que deixa a lateral e a faixa mais largas. Roda 2,5 cm maior na frente e 1,25 cm atrás |
-| Pintura | Preta, a mesma de uma versão de fábrica da Sovereign |
+| Pintura | Preta, com as três cores de uma versão de fábrica da Sovereign e o tanque sem desenho |
 | Motor, escape, garfo, guidão e frisos | Cromo do jogo, onde a peça tem essa opção |
 
 Nome para chamar a moto: `heritage`. O som é o da Sovereign.
@@ -36,9 +36,11 @@ fora deste repositório: o caminho dele vai em `instalador`, no `local/config.js
 ## O que falta saber ou resolver
 
 - **O nome da moto também está num índice dentro do `handlinginfo`** e por extenso na ficha dela. `montar.py` troca os dois, e o jogo já a reconhece.
-- **O jogo sorteia as peças de cada moto que aparece.** Não basta a lista da versão: o que varia vem de 17 regras de sorteio (registro
-  `fc1c7000`), com pesos por peça e uma lista de cores. Numa delas, uma peça esconde o mata-cachorro em metade das vezes. `montar.py` deixa uma
-  só opção em cada espaço, e a cor preta. Que as regras mandam foi deduzido das peças vistas em duas motos no jogo. A correção ainda não foi testada.
+- **O jogo só usa as regras de sorteio** (registro `fc1c7000`), com as regras de cima delas, e ignora a lista da versão. O que nenhuma regra cita
+  fica no padrão da moto. As rodas inteiras vêm de um espaço dessas regras ("Rims"): sem ele a moto nasce sem rodas. `montar.py` põe uma só opção
+  em cada espaço. São 67, dentro do maior caso do jogo (30 por regra e 70 com as de cima), então há duas regras novas de cima.
+- **Malha nova rígida:** depois dos vértices de cada grupo vem uma lista com o osso de cada grupo, e a marca `0x4000` avisa que ela existe. Todas as
+  malhas rígidas da Sovereign lidas têm isso. Sem a lista, os alforjes saíram borrados. `malha_nova.py` agora grava.
 - **O encosto, os alforjes, os ferros e o guidão valem para a Sovereign também.** Eles trocam os arquivos do Encosto 2, da Traseira 2 e do guidão
   de fábrica (Stock Handlebars) do jogo, então toda
   Sovereign com essas peças muda junto. O pacote só leva os três modelos principais da moto.

@@ -73,13 +73,19 @@ def main():
         ruins.append('peças que não existem %s ou espaço repetido' % ['%08x' % x for x in falta])
     esperado = {f.espaco(x): x for x in l if x in f.pecas}
     kit = {depois.get(b, o + 16, 4) for b, o in versoes}
-    minhas, soltas = [x for x in meus if depois.blocks[x[0]][0] == mt.REGRA], 0
+    minhas, soltas, de_cima = [], 0, []
+    for b, o in meus:
+        if depois.blocks[b][0] == mt.REGRA:
+            (minhas if mt.ler_regra(depois, b, o)[0] else de_cima).append((b, o))
     for b, o in minhas:
-        k, cima, e, cores = mt.ler_regra(depois, b, o)
+        k, cima, meus_, cores = mt.ler_regra(depois, b, o)
+        e = mt.arvore(f, depois.name(b, o))
         certo = all(len(v) == 1 and v[0][1] == 100 and v[0][0] == esperado.get(s, mt.NADA) for s, v in e.items())
         todas = all(v[0][0] != mt.NADA for v in (e.get(f.espaco(joaat('%s_%08x' % (novo, joaat(base + '_' + x)))), [(mt.NADA, 0)]) for x in moto['pecas'].values()))
-        soltas += {k} != kit or cima != 0 or not certo or not todas or set(cores) != {mt.PRETO}
-    print('regras de sorteio: %d, %d fora do combinado' % (len(minhas), soltas))
+        cheias = all(e.get(s, [(mt.NADA, 0)])[0][0] != mt.NADA for s in (mt.RODA, *mt.PINTURA))
+        cima_ok = {*cima} == {depois.name(*x) for x in de_cima} and len(meus_) <= mt.CABEM
+        soltas += {k} != kit or not cima_ok or not certo or not todas or not cheias or set(cores) != {mt.PRETO}
+    print('regras de sorteio: %d, %d fora do combinado; cada uma com %d espaços, %d deles nas %d de cima' % (len(minhas), soltas, len(e), len(e) - len(meus_), len(de_cima)))
     if soltas or len(minhas) != len(mt.regras(Pso(jogo.records(base)['vehicleinfo']))):
         ruins.append('as regras de sorteio não dão sempre as nossas peças')
     for nome, x in moto['pecas'].items():
@@ -87,7 +93,7 @@ def main():
         print('%-36s %s' % (nome, 'montada' if ok else 'FALTA'))
         if not ok:
             ruins.append(nome)
-    for nome, x in moto['pneus'].items():
+    for nome, x in [*moto['pneus'].items(), *moto['pintura'].items()]:
         ok = int(x, 16) in l
         print('%-36s %s' % (nome, 'montada' if ok else 'FALTA'))
         if not ok:
@@ -125,6 +131,8 @@ def main():
             for i, nivel in enumerate(r['ARQUIVOS'][fim]):
                 P, N, T, z = malha_nova.ler(a.read_bytes(), i)
                 quer = malha_nova.juntar(r['nova'](nivel))
+                if not malha_nova.presa(a.read_bytes(), i):
+                    ruins.append('%s, %s: falta o osso de cada grupo, e a peça sairia borrada' % (a.name, nivel))
                 um, dois = malha_nova.tamanhos(a.read_bytes(), i)
                 if um != dois or um[1] != len(T):
                     ruins.append('%s, %s: o jogo desenharia só um pedaço, %s e %s' % (a.name, nivel, um, dois))

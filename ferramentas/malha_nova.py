@@ -69,6 +69,21 @@ class Molde(zft.Molde):
         self.secoes = [s for nivel in self.niveis for s in nivel]
         self.feitas, self.fichas = set(), {}
 
+    def presa(self, i, velho):
+        """Os índices com o osso de cada grupo, copiado do molde. Sem isso o jogo erra o movimento, e a peça aparece borrada.
+
+        Numa malha rígida o osso fica no segundo número do cabeçalho (0x4000: há lista; 0x2000: um osso só; o resto é o dobro
+        do número dele) e, depois dos vértices, numa lista com um número por grupo.
+        """
+        marca = struct.unpack_from('<H', self.m.G, velho + 2)[0]
+        if marca >> 13 != 7:
+            raise ValueError('o molde não é uma malha rígida: %04x' % marca)
+        n = struct.unpack_from('<H', i)[0]
+        i = bytearray(i)
+        struct.pack_into('<H', i, 2, marca)
+        i += struct.pack('<H', (marca & 0x1fff) >> 1) * n
+        return bytes(i + bytes(-len(i) % 16))
+
     def gravar(self, s, partes, valores):
         from gta6 import AXES
         p, n, t, z, eixo = juntar(partes)
@@ -110,12 +125,12 @@ class Molde(zft.Molde):
         corpo += bytes(-len(corpo) % 16)
         self._aponta(s.vb, self._blob(corpo, 16), len(corpo), self._u('H', s.vb + 12))
         ib = self.m.p(self.m.p(s.geo + 64))
-        i = zft.indices(p, t)
+        i = self.presa(zft.indices(p, t), self._u('Q', ib + 24) - zft.G0)
         self._aponta(ib, self._blob(i, 16), len(i), self._u('H', ib + 12))
         # a geometria repete o tamanho da malha, e é por esta cópia que o jogo sabe até onde desenhar
         ng, _, nt, nr = struct.unpack_from('<2H2I', i)
         copia = self.m.p(s.geo + 64) + 8
-        struct.pack_into('<2HI', self.v, copia, ng, nt, nr << 8 | self.m.raw[copia + 4])
+        struct.pack_into('<2HI', self.v, copia, ng, nt, 1 << 31 | nr << 8 | self.m.raw[copia + 4])
         s.novo = s.mat, lo, hi
         self.feitas.add(id(s))
         return N, len(t)
@@ -139,7 +154,20 @@ def tamanhos(dados, nivel=0):
     a = struct.unpack_from('<Q', m.raw, m.p(t) + 24)[0] - zft.G0
     ng, _, nt, nr = struct.unpack_from('<2H2I', m.G, a)
     cg, ct, cr = struct.unpack_from('<2HI', m.raw, t + 8)
-    return (ng, nt, nr), (cg, ct, cr >> 8)
+    return (ng, nt, nr), (cg, ct, cr >> 8 & 0x7fffff)
+
+
+def presa(dados, nivel=0):
+    """Se a malha diz a que osso cada grupo está preso, nos três lugares em que o jogo olha."""
+    m = abrir(dados)
+    s = [x for x in m.levels if x][nivel][0]
+    t = m.p(s.geo + 64)
+    ib = m.p(t)
+    a, tam = struct.unpack_from('<Q', m.raw, ib + 24)[0] - zft.G0, struct.unpack_from('<I', m.raw, ib + 8)[0] * struct.unpack_from('<H', m.raw, ib + 12)[0]
+    ng, marca, nt, nr = struct.unpack_from('<2H2I', m.G, a)
+    o = 12 + 16 * ng + 4 * nt + 2 * nr
+    return (marca >> 13 == 7 and struct.unpack_from('<I', m.raw, t + 12)[0] >> 31 == 1 and tam >= o + 2 * ng
+            and set(struct.unpack_from('<%dH' % ng, m.G, a + o)) == {(marca & 0x1fff) >> 1})
 
 
 def ler(dados, nivel=0):

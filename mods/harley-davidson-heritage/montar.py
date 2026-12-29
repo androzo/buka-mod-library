@@ -98,9 +98,12 @@ def montar_lista(f, atual, pecas, grupos):
 
 REGRA = 0xfc1c7000
 ENTRADA, OPCAO, ORDEM = 0x3aace08d, 0x6442e507, 0xb4e27fcc
-PINTURA = 0xfdb508cb, 0xc22b0bd3, 0x805d8f10      # cor, segunda cor e desenho do tanque
+PINTURA = 0xfdb508cb, 0x96853611, 0x5a3d8325, 0xc22b0bd3      # as três cores e o acabamento da pintura
+RODA = 0x5fbd8e4d       # "Rims": sem uma peça aqui, a moto nasce sem rodas
 NADA = 0x3adb3357       # joaat('null'): o espaço fica vazio
 PRETO = bytes((1, 1, 1, 255))
+CABEM, ARVORE = 30, 70  # quantos espaços tem a maior regra do jogo, e a maior com as regras de cima dela
+LISTAS = 32, 48, 64, 88, 104, 128, 144, 160, 176, 192, 216
 
 
 def regras(p):
@@ -109,7 +112,7 @@ def regras(p):
 
 
 def ler_regra(p, b, o):
-    """(kit, quantas regras de cima, {espaço: [(peça, peso)]}, cores) de uma regra de sorteio."""
+    """(kit, regras de cima, {espaço: [(peça, peso)]}, cores) de uma regra de sorteio."""
     d = p.blocks[b][1]
     n, tb, to = p.target(d, o + 48, 0x5c)
     e = {}
@@ -118,48 +121,77 @@ def ler_regra(p, b, o):
         e[p.get(tb, to + 64 * i, 4)] = [struct.unpack_from('<If', p.blocks[ib][1], io + 8 * k) for k in range(q)]
     n, tb, to = p.target(d, o + 128, 0x5c)
     cores = [bytes(p.blocks[tb][1][to + 4 * i:to + 4 * i + 4]) for i in range(n)]
-    return p.get(b, o + 12, 4), p.target(d, o + 32, 0x5c)[0], e, cores
+    n, tb, to = p.target(d, o + 32, 0x5c)
+    return p.get(b, o + 12, 4), [p.get(tb, to + 4 * i, 4) for i in range(n)], e, cores
 
 
-def fixar_regras(p, f, itens, primeiras, kit):
-    """Faz toda regra de sorteio dar as nossas peças: é nelas, e não na lista da versão, que o jogo escolhe o que varia.
+def arvore(f, n, feitas=()):
+    """{espaço: opções} de uma regra junto com as de cima dela."""
+    p, b, o = f.onde[n]
+    _, cima, meus, _ = ler_regra(p, b, o)
+    r = {}
+    for x in cima:
+        if x in f.onde and x not in feitas:
+            r.update(arvore(f, x, (*feitas, n)))
+    return {**r, **meus}
 
-    Os espaços que as regras de fábrica às vezes deixam vazios, e que a nossa moto não usa, ficam sempre vazios. Um deles
-    é o que esconde o mata-cachorro do modelo principal.
+
+def fixar_regras(p, f, itens, primeiras, kit, listas, nomes):
+    """Faz toda regra de sorteio dar as nossas peças. O jogo só usa as regras: a lista da versão ele ignora.
+
+    Entram os espaços que as regras de fábrica sorteiam, as peças escolhidas e as que poucas versões têm. As outras são as
+    que a moto já usa quando nenhuma regra fala delas. Os espaços que as regras às vezes deixam vazios, e que a nossa moto
+    não usa, ficam sempre vazios; um deles esconde o mata-cachorro do modelo principal.
     """
-    todas, tipos = regras(p), {}
+    todas, tipos, sorteados = regras(p), {}, {}
     nossos = {f.espaco(x): x for x in itens if x in f.pecas}
-    espacos = [f.espaco(x) for x in primeiras]
     for b, o in todas:
-        de, _, entradas, _ = ler_regra(p, b, o)
-        for e, quais in entradas.items() if de == kit else ():
-            if e not in espacos and (e in nossos or any(x == NADA for x, _ in quais)):
-                espacos.append(e)
-        # em que tipo de bloco ficam a ordem das opções e as cores
+        if p.get(b, o + 12, 4) == kit:
+            for e, quais in arvore(f, p.name(b, o)).items():
+                sorteados.setdefault(e, set()).update(x for x, _ in quais)
+        # em que tipo de bloco ficam a ordem das opções, as cores e os nomes das regras de cima
         _, tb, to = p.target(p.blocks[b][1], o + 48, 0x5c)
         _, ib, io = p.target(p.blocks[tb][1], to + 24, 0x5c)
         tipos['ordem'] = p.blocks[p.target(p.blocks[ib][1], io, 0x5c)[1]][0]
-        n, tb, _ = p.target(p.blocks[b][1], o + 128, 0x5c)
-        if n:
-            tipos['cor'] = p.blocks[tb][0]
-    if len(espacos) > 30:
-        sys.exit('são %d espaços, e a maior regra do jogo tem 30' % len(espacos))
+        for k, onde in ('cor', 128), ('cima', 32):
+            n, tb, _ = p.target(p.blocks[b][1], o + onde, 0x5c)
+            if n:
+                tipos[k] = p.blocks[tb][0]
+    raras = [e for e, x in nossos.items() if sum(x in l for l in listas) < len(listas) / 3]
+    espacos = list(dict.fromkeys([*map(f.espaco, primeiras), *PINTURA, RODA, *(e for e, q in sorteados.items() if NADA in q or e in nossos), *raras]))
+    if len(espacos) > ARVORE:
+        sys.exit('são %d espaços, e a maior regra do jogo tem %d' % (len(espacos), ARVORE))
 
     def guardar(tipo, dados, n=1):
         i, k = p.alloc(tipo, dados, 16)
         return struct.pack('<2IQ', n, n, (i + 1) | k << 20)
 
-    for b, o in todas:
+    def entradas(quais):
         linhas = b''
-        for e in espacos:
+        for e in quais:
             opcao = guardar(OPCAO, struct.pack('<If', nossos.get(e, NADA), 100))
             linhas += struct.pack('<2I', e, 0) + opcao + guardar(ORDEM, guardar(tipos['ordem'], b'\0')) + bytes(24)
+        return guardar(ENTRADA, linhas, len(quais))
+
+    # o que não cabe numa regra vai para regras de cima, novas, no formato de uma do jogo
+    grupos = [espacos[i:i + CABEM] for i in range(0, len(espacos), CABEM)]
+    q, b, o = next(f.onde[x] for b, o in todas for x in ler_regra(p, b, o)[1] if x in f.onde and f.onde[x][0] is not p)
+    modelo = bytearray(q.blocks[b][1][o:o + p.st[REGRA][0]])
+    for k in LISTAS:
+        modelo[k:k + 16] = bytes(16)
+    novas = []
+    for quais, nome in zip(grupos[1:], nomes):
+        struct.pack_into('<I', modelo, 8, nome)
+        modelo[48:64] = entradas(quais)
+        novas.append(p.alloc(REGRA, bytes(modelo), 16))
+    nomes = nomes[:len(novas)]
+    for b, o in todas:
+        cima, meus, cor = guardar(tipos['cima'], struct.pack('<%dI' % len(nomes), *nomes), len(nomes)), entradas(grupos[0]), guardar(tipos['cor'], PRETO)
         d = p.blocks[b][1]
         struct.pack_into('<I', d, o + 12, kit)
-        d[o + 32:o + 48] = bytes(16)        # sem as regras de cima, que trazem outras peças
-        d[o + 48:o + 64] = guardar(ENTRADA, linhas, len(espacos))
-        d[o + 128:o + 144] = guardar(tipos['cor'], PRETO)
-    return len(todas), len(espacos), sum(e not in nossos for e in espacos)
+        d[o + 32:o + 48], d[o + 48:o + 64], d[o + 128:o + 144] = cima, meus, cor
+    p.add_objects(novas)
+    return len(todas), len(espacos), sum(e not in nossos for e in espacos), len(novas)
 
 
 INDICE, GRUPO = 0x101, 528      # o índice de nomes do handlinginfo: grupos de 16 bytes de controle e 16 linhas de 32
@@ -298,7 +330,7 @@ def main():
     versoes = [(b, o) for b, o in info.objects() if info.blocks[b][0] == VERSAO]
     b, o = next(x for x in versoes if info.name(*x) == int(moto['versao_de_fabrica'], 16))
     atual, bloco = lista(info, b, o)
-    pecas = [joaat(base + '_' + x) for x in moto['pecas'].values()] + [int(x, 16) for x in moto['pneus'].values()]
+    pecas = [joaat(base + '_' + x) for x in moto['pecas'].values()] + [int(x, 16) for k in ('pneus', 'pintura') for x in moto[k].values()]
     itens, n, faltam = montar_lista(f, atual, pecas, {int(x, 16) for x in moto['cromar'].values()})
     print('%d peças de série, %d regiões cromadas; sem opção de cromo: %s' % (len(itens), n, ', '.join(faltam) or 'nenhuma'))
 
@@ -310,15 +342,16 @@ def main():
     troca[n64[0] & 0xffffffff] = n64[1] & 0xffffffff
     if len(set(troca.values())) != len(troca) or set(troca.values()) & set(f.onde):
         sys.exit('dois registros ficaram com o mesmo nome')
-    # toda versão de fábrica passa a ter a mesma lista, para a moto nascer sempre igual
+    listas = [lista(info, b, o)[0] for b, o in versoes]
+    # toda versão de fábrica passa a ter a mesma lista
     for b, o in versoes:
         q = info.alloc(info.blocks[bloco][0], struct.pack('<%dI' % len(itens), *itens), 16)
         struct.pack_into('<2IQ', info.blocks[b][1], o + 32, len(itens), len(itens), (q[0] + 1) | q[1] << 20)
     kits = {info.get(b, o + 16, 4) for b, o in versoes}
     if len(kits) != 1:
         sys.exit('as versões de fábrica usam mais de um kit')
-    pintura = [x for x in itens if x in f.pecas and f.espaco(x) in PINTURA]
-    print('%d regras de sorteio com %d espaços fixos, %d deles sempre vazios' % fixar_regras(info, f, itens, pecas + pintura, *kits))
+    print('%d regras de sorteio com %d espaços fixos, %d deles sempre vazios; %d regras novas de cima' % fixar_regras(
+        info, f, itens, pecas, *kits, listas, [joaat('%s_regra_%d' % (novo, i)) for i in range(1, 4)]))
     for p in reg.values():
         for b, o, w in {q for x in p.objects() for q in p.walk(p.blocks[x[0]][0], *x)}:
             v = p.get(b, o, w)

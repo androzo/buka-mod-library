@@ -17,6 +17,9 @@
     "Para-brisa 1": "windshield_tourbk_01",
     "Escape 2": "exhaust_tourbk_02"
   },
+  "pintura": {
+    "Tanque sem desenho": "4488c076"
+  },
   "cromar": {
     "motor e escape": "f975f74e",
     "garfo": "218f6c1b",
