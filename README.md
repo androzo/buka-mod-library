@@ -9,7 +9,7 @@ existem no jogo.
 |---|---|
 | `pecas/<nome>/` | Uma peça remodelada: `peca.json` (de onde ela sai no jogo) e `modelar.py` (o que muda nela) |
 | `mods/<nome>/` | Um mod completo, com o seu próprio `MOD.md` |
-| `ferramentas/` | `gta.py` (comandos), `malha.py` (mexe na malha), `zonas.py` (lê os acabamentos), `visualizador.html` (página 3D) |
+| `ferramentas/` | `gta.py` (comandos), `malha.py` (mexe na malha), `zft.py` (grava malha e texturas novas), `gtav.py` (lê modelos do GTA V), `zonas.py` (lê os acabamentos), `visualizador.html` (página 3D) |
 | `local/` | Só neste PC, fora do Git: caminhos, lista de nomes e tudo o que sai do jogo |
 
 Arquivos do jogo nunca entram no repositório. Ele guarda só a receita, e cada pessoa tira o modelo da própria cópia.
@@ -76,3 +76,4 @@ quando ela entra num mod que faz essa troca, como o da Heritage.
 | Mod | O que é | Estado |
 |---|---|---|
 | [Harley Davidson Heritage](mods/harley-davidson-heritage/MOD.md) | Moto nova a partir da Sovereign, preta e cromada, com o mata-cachorro e o encosto daqui | Pacote montado e conferido. Não testado no jogo |
+| [Harley Street Glide](mods/street-glide/MOD.md) | Moto nova com a malha de um mod do GTA V, no molde da VCPD Cruiser | No jogo: aparece inteira e anda. Falta ver o painel |

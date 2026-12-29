@@ -1,0 +1,8 @@
+{
+  "nome": "stglide",
+  "titulo": "Harley Street Glide",
+  "rodas": {"frente": [0, 0.834, -0.1815], "tras": [0, -0.751, -0.1815]},
+  "versao_de_fabrica": "610964c3",
+  "sem_sirene": ["f7df3bd4", "2964c66a", "6bb95519"],
+  "niveis": {"_hi": [0], "_mid": [75000, 22000], "": [9000]}
+}
