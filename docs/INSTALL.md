@@ -52,7 +52,8 @@ installation, it puts everything back.
 
 - **The Heritage also changes the game's own Sovereign.** Its handlebar, backrest and saddlebags replace game parts, so any Sovereign
   that uses those parts shows them too. Uninstalling undoes it.
-- **The Harley badges are not included.** They come from the Real Car Logos mod.
+- **The Harley badges are not included.** They come from the Real Car Logos mod. On our PC that mod only
+  worked with `s21carloader.dll`, from the Bullet 350 mod, turned off.
 - **The Street Glide mesh was made by someone else** for GTA V. Build it for your own use, and do not share the result without the
   author's permission.
 
