@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{NAME}}</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#d5d8d9;color:#1b1f21;font:15px/1.4 "Segoe UI",system-ui,sans-serif;height:100vh;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+.box{position:fixed;left:16px;top:16px;width:224px;max-height:calc(100vh - 32px);overflow:auto;background:#f4f5f5;border-radius:6px;padding:14px 16px}
+h1{font-size:17px;margin:0 0 10px;font-weight:600;overflow-wrap:anywhere}
+fieldset{border:0;padding:0;margin:0 0 12px}
+legend{padding:0;margin-bottom:4px;font-weight:600;font-size:13px}
+label{display:flex;gap:8px;align-items:center;padding:2px 0;cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;font-size:13px;border:1px solid #a9afb2;background:#fff;color:inherit;border-radius:4px;padding:4px 9px;cursor:pointer}
+button:hover{border-color:#1b1f21}
+button[aria-pressed=true]{background:#1b1f21;border-color:#1b1f21;color:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid #8a2f1c;outline-offset:2px}
+.swatch{width:12px;height:12px;border-radius:3px;flex:none}
+#size{font-size:13px;margin:0;font-variant-numeric:tabular-nums}
+@media(max-width:640px){.box{top:auto;bottom:0;left:0;right:0;width:auto;border-radius:0;max-height:42vh}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="3D part. Drag to turn, scroll to zoom."></canvas>
+<div class="box">
+<h1>{{NAME}}</h1>
+<fieldset><legend>Version</legend><div class="row" id="versions"></div></fieldset>
+<fieldset><legend>Detail</legend><div class="row" id="levels"></div></fieldset>
+<fieldset><legend>View</legend><div class="row" id="views"></div></fieldset>
+<fieldset><legend>Finishes</legend><div id="materials"></div></fieldset>
+<p id="size"></p>
+</div>
+<script>
+const D=/*DATA*/[];
+const $=k=>document.getElementById(k),c=$('c'),gl=c.getContext('webgl2',{antialias:true,preserveDrawingBuffer:true});
+const vs=`#version 300 es
+in vec3 p;in vec3 n;in vec2 u;uniform mat4 M;out vec3 P,N;out vec2 W;void main(){P=p;N=n;W=u;gl_Position=M*vec4(p,1.);}`;
+// studio: light sky, dark floor and three light panels, which is what makes chrome look like chrome
+const fs=`#version 300 es
+precision highp float;in vec3 P,N;in vec2 W;uniform vec3 E,C;uniform float A,R,K,Z;uniform sampler2D T;out vec4 o;
+float panel(vec3 d,vec3 c,vec2 t,float r){vec3 x=normalize(cross(c,vec3(0,0,1))),y=cross(x,c);float k=dot(d,c);if(k<=0.)return 0.;
+ vec2 q=abs(vec2(dot(d,x),dot(d,y))/k)-t;float s=mix(.02,.7,r);return smoothstep(s,-s,q.x)*smoothstep(s,-s,q.y);}
+vec3 light(vec3 d,float r){float w=mix(.02,.7,r);
+ vec3 ground=mix(vec3(.16,.155,.15),vec3(.05),clamp(-d.z*1.3,0.,1.)),sky=mix(vec3(.50,.53,.56),vec3(.20,.22,.25),clamp(d.z*1.1,0.,1.));
+ vec3 c=mix(ground,sky,smoothstep(-w,w,d.z));
+ float p=panel(d,normalize(vec3(-.5,.6,.75)),vec2(.55,.28),r)*2.4+panel(d,normalize(vec3(.8,.25,.45)),vec2(.18,.6),r)*1.5+panel(d,normalize(vec3(.1,-.9,.5)),vec2(.7,.16),r)*1.6;
+ return c+p*mix(1.,.45,r);}
+void main(){vec3 V=normalize(E-P),n=length(N)>.1?normalize(N):normalize(cross(dFdx(P),dFdy(P)));if(dot(n,V)<0.)n=-n;
+ vec3 c=C;float a=A;if(Z>.5){vec4 x=texture(T,W);c=pow(x.rgb,vec3(2.2));a*=x.a;if(a<.02)discard;}
+ float f=pow(1.-max(dot(n,V),0.),5.);vec3 F0=mix(vec3(.04),c,K),F=F0+(max(vec3(1.-R),F0)-F0)*f;
+ vec3 col=c*(1.-K)*light(n,1.)*.95+F*light(reflect(-V,n),R);
+ o=vec4(pow(1.-exp(-col*1.35),vec3(1./2.2)),a);}`;const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(x);return x};
+const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.bindAttribLocation(pr,0,'p');gl.bindAttribLocation(pr,1,'n');gl.bindAttribLocation(pr,2,'u');gl.linkProgram(pr);gl.useProgram(pr);
+const u={};for(const k of 'MECARKZ')u[k]=gl.getUniformLocation(pr,k);
+const b64=(s,T)=>new T(Uint8Array.from(atob(s),x=>x.charCodeAt(0)).buffer);
+// color, roughness, metal
+const FINISH={'Chrome':[[.78,.79,.80],.05,1],'Polished metal':[[.60,.60,.60],.24,1],'Matte metal':[[.40,.40,.41],.45,1],'Gloss black':[[.012,.012,.013],.12,0],'Matte black':[[.022,.022,.024],.5,0],'Rubber':[[.016,.016,.017],.8,0]};
+const PAL=[[.62,.30,.12],[.14,.32,.44],[.50,.42,.16],[.20,.38,.24],[.44,.20,.26],[.32,.28,.46],[.10,.42,.40],[.60,.50,.45],[.25,.12,.05],[.05,.12,.30],[.55,.10,.10],[.35,.50,.10],[.70,.60,.20],[.10,.10,.10],[.50,.50,.50],[.55,.25,.50],[.15,.55,.25],[.75,.75,.75]];
+const IMG=/*IMAGES*/{},tex={};for(const k in IMG){const x=tex[k]=gl.createTexture(),i=new Image;i.onload=()=>{gl.bindTexture(gl.TEXTURE_2D,x);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,i);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);draw()};i.src='data:image/png;base64,'+IMG[k]}
+const tone=m=>FINISH[m]||m.startsWith('Material')&&[[.40,.40,.41],.4,1]||[PAL[mats.indexOf(m)%PAL.length],.5,0];const css=k=>`rgb(${k.map(x=>Math.round(255*x**(1/2.2)))})`;
+const meshes=D.map(d=>{const v=gl.createVertexArray();gl.bindVertexArray(v);const b=(t,a)=>{gl.bindBuffer(t,gl.createBuffer());gl.bufferData(t,a,gl.STATIC_DRAW)};
+ const p=b64(d.p,Float32Array),i=b64(d.i,Uint32Array);
+ b(gl.ARRAY_BUFFER,p);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);
+ b(gl.ARRAY_BUFFER,b64(d.n,Float32Array));gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,0,0);b(gl.ARRAY_BUFFER,b64(d.u,Float32Array));gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,2,gl.FLOAT,false,0,0);b(gl.ELEMENT_ARRAY_BUFFER,i);
+ const lo=[9e9,9e9,9e9],hi=[-9e9,-9e9,-9e9];for(let k=0;k<p.length;k++){lo[k%3]=Math.min(lo[k%3],p[k]);hi[k%3]=Math.max(hi[k%3],p[k])}
+ return{q:d.q,l:d.l,m:d.m,t:d.t,v,n:i.length,lo,hi}});
+const bounds=f=>{const lo=[9e9,9e9,9e9],hi=[-9e9,-9e9,-9e9];meshes.filter(f).forEach(m=>m.lo.forEach((x,k)=>{lo[k]=Math.min(lo[k],x);hi[k]=Math.max(hi[k],m.hi[k])}));return[lo,hi]};
+const has=meshes.some(m=>m.q=='after'),levels=[...new Set(D.map(d=>d.l))],mats=[...new Set(D.map(d=>d.m))].sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));meshes.sort((a,b)=>!!a.t-!!b.t);
+const[L0,H0]=bounds(()=>true),center=L0.map((x,k)=>(x+H0[k])/2),radius=Math.hypot(...L0.map((x,k)=>H0[k]-x))/2;
+const VIEWS={Rider:[-112,30],Front:[90,4],Side:[0,4],Rear:[-90,12],Top:[90,80]};
+let version='before',level=levels[0],[yaw,pit]=VIEWS.Rider,dist=2.7;const shown=Object.fromEntries(mats.map(m=>[m,true]));
+const mul=(a,b)=>{const r=[];for(let i=0;i<4;i++)for(let j=0;j<4;j++)r[i*4+j]=a[j]*b[i*4]+a[4+j]*b[i*4+1]+a[8+j]*b[i*4+2]+a[12+j]*b[i*4+3];return r};
+function draw(){const r=Math.min(devicePixelRatio||1,2),w=c.width=innerWidth*r,h=c.height=innerHeight*r;gl.viewport(0,0,w,h);gl.clearColor(.835,.847,.851,1);gl.clear(16640);gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+ const y=yaw*Math.PI/180,p=pit*Math.PI/180,F=[Math.cos(y)*Math.cos(p),Math.sin(y)*Math.cos(p),Math.sin(p)],E=F.map((v,i)=>center[i]+v*dist*radius);
+ const X=[-Math.sin(y),Math.cos(y),0],Up=[-Math.cos(y)*Math.sin(p),-Math.sin(y)*Math.sin(p),Math.cos(p)],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+ const V=[X[0],Up[0],F[0],0,X[1],Up[1],F[1],0,X[2],Up[2],F[2],0,-dot(X,E),-dot(Up,E),-dot(F,E),1],a=w/h,f=2.6/Math.max(1,1.15/a),n=.02*radius,q=30*radius;
+ gl.uniformMatrix4fv(u.M,false,mul([f/a,0,0,0,0,f,0,0,0,0,(q+n)/(n-q),-1,0,0,2*q*n/(n-q),0],V));gl.uniform3fv(u.E,E);
+ const paint=(q,alpha)=>{gl.uniform1f(u.A,alpha);for(const m of meshes){if(m.q!=q||m.l!=level||!shown[m.m])continue;const[k,r,z]=alpha<1?[[.75,.12,.05],.8,0]:tone(m.m),x=alpha==1&&m.t;gl.uniform3fv(u.C,k);gl.uniform1f(u.R,x?.35:r);gl.uniform1f(u.K,x?0:z);gl.uniform1f(u.Z,x?1:0);if(x)gl.bindTexture(gl.TEXTURE_2D,tex[x]);gl.bindVertexArray(m.v);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0)}};
+ if(version=='both'){paint('after',1);gl.depthMask(false);paint('before',.28);gl.depthMask(true)}else paint(version,1);
+ const[lo,hi]=bounds(m=>m.q==(version=='before'?'before':'after')&&m.l==level),cm=k=>((hi[k]-lo[k])*100).toFixed(1);
+ $('size').textContent=`${cm(0)} × ${cm(1)} × ${cm(2)} cm (width, length, height)`}
+function buttons(where,items,current,act){for(const[k,t]of items){const b=document.createElement('button');b.textContent=t;if(current!=null)b.setAttribute('aria-pressed',k==current);b.onclick=()=>{act(k);if(current!=null)[...where.children].forEach(x=>x.setAttribute('aria-pressed',x==b));draw()};where.append(b)}}
+buttons($('versions'),has?[['before','Original'],['after','New'],['both','Both']]:[['before','Original']],version,k=>version=k);
+buttons($('levels'),levels.map(x=>[x,x[0].toUpperCase()+x.slice(1)]),level,k=>level=k);
+buttons($('views'),Object.keys(VIEWS).map(k=>[k,k]),null,k=>{[yaw,pit]=VIEWS[k];dist=2.7});
+for(const m of mats){const l=document.createElement('label'),i=document.createElement('input'),s=document.createElement('span');i.type='checkbox';i.checked=true;i.onchange=()=>{shown[m]=i.checked;draw()};s.className='swatch';s.style.background=css(tone(m)[0]);l.append(i,s,m);$('materials').append(l)}
+const pts=new Map;c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY])};
+const zoom=k=>dist=Math.max(.5,Math.min(9,dist*k));
+c.onpointermove=e=>{const o=pts.get(e.pointerId);if(!o)return;if(pts.size==1){yaw-=(e.clientX-o[0])*.4;pit=Math.max(-85,Math.min(85,pit+(e.clientY-o[1])*.3))}else{const q=[...pts].find(x=>x[0]!=e.pointerId)[1],d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);zoom(d(o,q)/d([e.clientX,e.clientY],q))}pts.set(e.pointerId,[e.clientX,e.clientY]);draw()};
+c.onpointerup=c.onpointercancel=e=>pts.delete(e.pointerId);c.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001));draw()},{passive:false});
+onresize=draw;draw();
+</script>
+</body>
+</html>

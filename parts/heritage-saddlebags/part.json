@@ -1,0 +1,14 @@
+{
+  "name": "heritage-saddlebags",
+  "description": "Studded leather saddlebags in the style of the Heritage Softail, in place of the bags of Rear 2",
+  "finishes": {
+    "Black leather": [9],
+    "Polished metal": [31],
+    "Gloss black": [107, 108]
+  },
+  "levels": {
+    "near": "levels.rpf/levels/americas/vehicles/vehicles_motorbikes.rpf/sovereign107_rear_extras_tourbk_02_hi.zft",
+    "mid": "levels.rpf/levels/americas/vehicles/vehicles_motorbikes.rpf/sovereign107_rear_extras_tourbk_02_mid.zft",
+    "far": "levels.rpf/levels/americas/vehicles/vehicles_motorbikes.rpf/sovereign107_rear_extras_tourbk_02.zft"
+  }
+}

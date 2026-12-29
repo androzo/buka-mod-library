@@ -1,0 +1,42 @@
+{
+  "name": "heritage-tall-handlebar",
+  "description": "Tall handlebar (ape hanger) for the Sovereign",
+  "finishes": {
+    "Chrome": [
+      11,
+      12,
+      26,
+      42,
+      140,
+      142,
+      156,
+      157,
+      164
+    ],
+    "Polished metal": [
+      31,
+      44
+    ],
+    "Matte black": [
+      9,
+      38,
+      45,
+      49,
+      121,
+      194
+    ],
+    "Rubber": [
+      43
+    ]
+  },
+  "levels": {
+    "near": "levels.rpf/levels/americas/vehicles/vehicles_motorbikes.rpf/sovereign107_handlebars_stock_hi.zft",
+    "mid": "levels.rpf/levels/americas/vehicles/vehicles_motorbikes.rpf/sovereign107_handlebars_stock_mid.zft",
+    "far": "levels.rpf/levels/americas/vehicles/vehicles_motorbikes.rpf/sovereign107_handlebars_stock.zft"
+  },
+  "zones": {
+    "31": 12,
+    "44": 12,
+    "49": 12
+  }
+}

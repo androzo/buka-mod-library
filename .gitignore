@@ -1,7 +1,7 @@
-# Tudo que sai do jogo ou só vale neste PC fica em local/
+# Everything taken from the game, or that only matters on this PC, stays in local/
 local/
 
-# Arquivos do jogo nunca entram no repositório
+# Game files never enter the repository
 *.rpf
 *.zft
 *.zdd
@@ -12,7 +12,7 @@ local/
 *.awc
 *.glb
 
-# Gerados
+# Generated
 build/
 __pycache__/
 *.pyc

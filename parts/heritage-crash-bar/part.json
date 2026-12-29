@@ -1,0 +1,12 @@
+{
+  "name": "heritage-crash-bar",
+  "description": "Touring-style crash bar, in the Sovereign's main model",
+  "levels": {
+    "near": "levels.rpf/levels/americas/vehicles/vehicles_motorbikes.rpf/sovereign107_hi.zft",
+    "mid": "levels.rpf/levels/americas/vehicles/vehicles_motorbikes.rpf/sovereign107_mid.zft",
+    "far": "levels.rpf/levels/americas/vehicles/vehicles_motorbikes.rpf/sovereign107.zft"
+  },
+  "zones": {
+    "187": 12
+  }
+}
