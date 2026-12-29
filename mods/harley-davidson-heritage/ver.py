@@ -23,7 +23,8 @@ PINTURA = {2, 3, 4, 5}
 QUADRO = {6}
 CORES = {'seat': 'Preto fosco', 'fuel_tank': 'Preto brilhante', 'mudguard_f': 'Preto brilhante', 'mudguard_r': 'Preto brilhante',
          'swingarm_mesh': 'Preto brilhante', 'chassis': 'Preto brilhante'}
-PNEU = .78      # parte do raio da roda em que o pneu começa
+RODA = {'frente': .13 / .07, 'trás': .18 / .19}     # o vicerpf desenha a roda de outra versão da Sovereign, mais fina na frente
+FAIXA = .248, .285     # raio da faixa branca, em metros
 BORRACHA = ('cable', 'brake_cable', 'chain')
 
 
@@ -52,7 +53,8 @@ def main():
 
     def partes(peca, arquivo):
         cru = gta.original(peca, arquivo)
-        m = Modelo.abrir(cru if peca == cat.NOME else gta.modelado(peca, arquivo))
+        m = Modelo.abrir(cru if peca == cat.NOME else gta.modelado(peca, arquivo) if peca != moto['corpo'] else
+                         gta.LOCAL / 'motos' / moto['nome'] / 'corpo' / (arquivo + '.glb'))
         t = {} if peca == cat.NOME else gta.troca_de_zonas(peca)
         return m, [None if k is None else np.array([t.get(int(q), q) for q in k]) for k in gta.codigos(peca, arquivo, m.partes)]
 
@@ -61,17 +63,20 @@ def main():
     sobra = list(casca.levels[0])
     ferros = next(x for x in moto['troca'] if x.startswith('ferros'))
     for p, k in zip(corpo.partes, z):
-        if p.pontos[:, 2].max() > .8:
-            continue        # o vidro de fábrica, que montar.py tira
+        if np.ptp(p.pontos, axis=0).max() < .001:
+            continue        # o vidro de fábrica, que montar.py encolheu
         s = next((s for s in sobra if s.n == len(p.pontos) and np.abs(casca.points_of(s) - p.pontos).max() < .01), None)
         if s is None:
             cod = k[p.triangulos[:, 0]].astype(int) if k is not None else np.full(len(p.triangulos), -1)
             codigos['roda %s' % p.pontos.mean(0).round(1)].update(cod.tolist())
             q = p.pontos[:, 1:]     # rodas: não têm osso próprio no modelo
             raio = np.linalg.norm(q - (q.min(0) + q.max(0)) / 2, axis=1)
-            pneu = raio[p.triangulos].max(1) > raio.max() * PNEU if raio.max() > .25 else np.zeros(len(p.triangulos), bool)
-            por('Borracha', p.pontos, p.normais, p.triangulos[pneu])
-            por('Cromo', p.pontos, p.normais, p.triangulos[~pneu])
+            r, eixo = raio[p.triangulos], p.pontos * [RODA['frente' if p.pontos[:, 1].mean() > 0 else 'trás'], 1, 1]
+            branco = (r.min(1) > FAIXA[0]) & (r.max(1) < FAIXA[1])
+            pneu = np.full(len(r), raio.max() > .25)
+            for m, k in (('Faixa branca', pneu & branco), ('Borracha', pneu & ~branco), ('Cromo', ~pneu)):
+                if k.any():
+                    por(m, eixo, p.normais, p.triangulos[k])
             continue
         ossos = np.array(casca.bone, object)[casca.bones_of(s)[p.triangulos[:, 0]]]
         cod = k[p.triangulos[:, 0]].astype(int) if k is not None else np.full(len(ossos), -1)
@@ -94,11 +99,14 @@ def main():
                 por(x, p.pontos + lugar, p.normais, p.triangulos[g == x])
 
     jogo = lambda q: cat.ACABAMENTOS.get(q, 'Preto brilhante')
-    peca(cat.NOME, cat.entrada(cat.GUIDAO), onde['handlebars_mod_attach'], lambda q: 'Cromo')
+    guidao = next(x for x in moto['troca'] if x.startswith('guidao'))
+    peca(guidao, gta.ficha(guidao)['niveis']['perto'], onde['handlebars_mod_attach'], lambda q: 'Borracha' if q == 43 else cat.ACABAMENTOS.get(q, 'Cromo'))
     for x in moto['troca']:       # os ferros trocam a armação da Traseira 2
+        if x == guidao:
+            continue
         peca(x, gta.ficha(x)['niveis']['perto'], 0, jogo)
     for x in moto['pecas'].values():
-        if x == 'sissybar_allbk_02':
+        if x in ('sissybar_allbk_02', cat.GUIDAO):
             continue
         arquivos, osso = next(v for v in cat.PECAS.values() if v[0][0] == x)
         cor = (lambda q: 'Cromo') if x.startswith('exhaust') else (lambda q: 'Vidro' if q == -1 else 'Cromo') if x.startswith('wind') else jogo
@@ -117,7 +125,7 @@ def main():
         dados.append(dict(q='antes', l='perto', m=m, t=None, p=b64(P), n=b64(np.concatenate([x for _, x, _ in l])),
                           i=b64(np.concatenate([t + a for (_, _, t), a in zip(l, n)]).astype('<u4')), u=b64(np.zeros((len(P), 2), '<f4'))))
     h = (mt.AQUI.parents[1] / 'ferramentas' / 'visualizador.html').read_text('utf8')
-    for velho, novo in [('/*DADOS*/[]', json.dumps(dados)), ('{{NOME}}', moto['titulo']), ("const ACAB={", "const ACAB={'Vidro':[[.5,.55,.58],.05,0],"),
+    for velho, novo in [('/*DADOS*/[]', json.dumps(dados)), ('{{NOME}}', moto['titulo']), ("const ACAB={", "const ACAB={'Faixa branca':[[.80,.79,.76],.6,0],'Vidro':[[.5,.55,.58],.05,0],"),
                         ('gl.uniform3fv(u.C,k);', "gl.uniform1f(u.A,m.m=='Vidro'?.28:alfa);gl.uniform3fv(u.C,k);"),
                         ('<fieldset><legend>Versão</legend>', '<fieldset hidden><legend>Versão</legend>'),
                         ('<fieldset><legend>Detalhe</legend>', '<fieldset hidden><legend>Detalhe</legend>'), ('Piloto:[-112,30]', 'Piloto:[-40,18]')]:

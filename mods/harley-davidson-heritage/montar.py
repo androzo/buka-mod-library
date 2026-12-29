@@ -121,7 +121,7 @@ def tirar_vidro(m):
     n = 0
     for p in m.partes:
         q = p.pontos
-        if q[:, 2].max() > .8:       # nada mais na moto passa dessa altura
+        if q[:, 2].max() > .8:       # antes do guidão alto, nada mais na moto passa dessa altura
             if q[:, 1].min() < .3 or q[:, 1].max() > .65 or q[:, 2].min() < .3:
                 sys.exit('a parte mais alta do modelo não é só o vidro')
             p.pontos = np.tile([0, .6, .4], (len(q), 1))
@@ -130,11 +130,20 @@ def tirar_vidro(m):
         sys.exit('não achei o vidro de fábrica')
 
 
-def sem_vidro(peca, destino):
-    """Copia o modelo principal sem o vidro de fábrica, que ficaria junto com o do Para-brisa 1."""
-    for entrada in gta.ficha(peca)['niveis'].values():
+def ajustar(moto, m, nivel):
+    """O que muda no modelo principal por causa das outras peças: o vidro de fábrica sai, e o que vai preso no guidão sobe."""
+    tirar_vidro(m)
+    for x in moto['troca']:
+        if x.startswith('guidao'):
+            gta.carregar(x, 'acompanhar')(m, nivel)
+
+
+def corpo_da_moto(moto, destino):
+    """Copia o modelo principal com os ajustes."""
+    peca = moto['corpo']
+    for nivel, entrada in gta.ficha(peca)['niveis'].items():
         m = Modelo.abrir(gta.modelado(peca, entrada))
-        tirar_vidro(m)
+        ajustar(moto, m, nivel)
         f = destino / (entrada + '.glb')
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_bytes(m.bytes())
@@ -160,7 +169,7 @@ def main():
     versoes = [(b, o) for b, o in info.objects() if info.blocks[b][0] == VERSAO]
     b, o = next(x for x in versoes if info.name(*x) == int(moto['versao_de_fabrica'], 16))
     atual, bloco = lista(info, b, o)
-    pecas = [joaat(base + '_' + x) for x in moto['pecas'].values()]
+    pecas = [joaat(base + '_' + x) for x in moto['pecas'].values()] + [int(x, 16) for x in moto['pneus'].values()]
     itens, n, faltam = montar_lista(f, atual, pecas, {int(x, 16) for x in moto['cromar'].values()})
     print('%d peças de série, %d regiões cromadas; sem opção de cromo: %s' % (len(itens), n, ', '.join(faltam) or 'nenhuma'))
 
@@ -188,7 +197,7 @@ def main():
 
     fora = gta.LOCAL / 'motos' / novo
     solto = fora / 'solto'
-    sem_vidro(moto['corpo'], fora / 'corpo')
+    corpo_da_moto(moto, fora / 'corpo')
     for x in [moto['corpo'], *moto['troca']]:
         r = subprocess.run([str(c['vicerpf']), '--names', str(c['nomes']), 'mod', 'pack', '--loose', '-o', str(solto / x), str(c['jogo']),
                             str(fora / 'corpo' if x == moto['corpo'] else gta.LOCAL / 'mods' / x)], capture_output=True)
@@ -198,14 +207,14 @@ def main():
             def fazer(m, x=x):
                 gta.carregar(x)(m, 'médio')
                 if x == moto['corpo']:
-                    tirar_vidro(m)
+                    ajustar(moto, m, 'médio')
             d, n = niveis.segundo(a.read_bytes(), fazer)
             a.write_bytes(d)
             print('%s: segundo nível %s' % (a.name, 'com a mesma forma' if n else 'não existe'))
         if mapa := gta.troca_de_zonas(x):
             for a in sorted((solto / x / 'stream').glob('*.zft')):
                 d, n = zonas.trocar(a.read_bytes(), mapa)
-                if not n:
+                if not n and a.stem.endswith(('_hi', '_mid')):     # de longe, algumas peças não têm a zona
                     sys.exit('%s: nenhuma zona para trocar' % a.name)
                 a.write_bytes(d)
                 print('%s: %d vértices em outra zona de cor' % (a.name, n))

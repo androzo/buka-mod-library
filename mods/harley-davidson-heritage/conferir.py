@@ -10,7 +10,10 @@ import zipfile
 
 import montar as mt
 import gta
+import numpy as np
 import zonas
+
+VIDRO = 0xfa9cc069     # material do para-brisa de fábrica
 
 
 def main():
@@ -61,6 +64,11 @@ def main():
         print('%-36s %s' % (nome, 'montada' if ok else 'FALTA'))
         if not ok:
             ruins.append(nome)
+    for nome, x in moto['pneus'].items():
+        ok = int(x, 16) in l
+        print('%-36s %s' % (nome, 'montada' if ok else 'FALTA'))
+        if not ok:
+            ruins.append(nome)
     b, o = next(x for x in meus if depois.blocks[x[0]][0] == mt.CARRO)
     print('nome %08x, som da base: %s' % (depois.get(b, o + 172, 4), depois.get(b, o + mt.SOM, 4) == joaat(base)))
     with zipfile.ZipFile(fora / (novo + '.bikepack')) as z:
@@ -69,7 +77,8 @@ def main():
             n = [(int(m.tris_of(s).max()), s.n) for nivel in m.levels for s in nivel]
             if any(i >= j for i, j in n):
                 ruins.append('modelo %s: triângulo fora da malha' % x)
-            if max(float(m.points_of(s)[:, 2].max()) for nivel in m.levels for s in nivel) > .8:
+            vidro = [np.ptp(m.points_of(s), axis=0).max() for nivel in m.levels for s in nivel if s.family == VIDRO]
+            if not vidro or max(vidro) > .001:
                 ruins.append('modelo %s: o vidro de fábrica continua lá' % x)
             print('modelo %-5s %3d partes, %d vértices, %d ossos' % (x or 'longe', len(n), sum(j for _, j in n), len(m.bone)))
     for x in [moto['corpo'], *moto['troca']]:

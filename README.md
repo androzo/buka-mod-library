@@ -68,7 +68,7 @@ quando ela entra num mod que faz essa troca, como o da Heritage.
 | [mata-cachorro-heritage](pecas/mata-cachorro-heritage/modelar.py) | Mata-cachorro no formato das Harley Heritage: estreito em cima, com um degrau de 90 graus para descansar o pé. Fica no modelo principal da moto (`sovereign107`) | Modelo pronto e conferido. Não testado no jogo |
 | [encosto-touring-heritage](pecas/encosto-touring-heritage/modelar.py) | Encosto de garupa com almofada grande, medalhão e bagageiro reto, a partir do `sissybar_allbk_02` | Modelo pronto e conferido. Não testado no jogo |
 | [ferros-dos-baus-heritage](pecas/ferros-dos-baus-heritage/modelar.py) | Ferros em volta dos baús da Traseira 2, com a forma do jogo e cromados | Modelo pronto e conferido. Não testado no jogo |
-| [guidao-alto-heritage](pecas/guidao-alto-heritage/modelar.py) | Guidão 18 cm mais alto na Sovereign | Modelo pronto e conferido. Não testado no jogo; as mãos do piloto devem ficar na altura antiga |
+| [guidao-alto-heritage](pecas/guidao-alto-heritage/modelar.py) | Guidão 18 cm mais alto na Sovereign, cromado | Modelo pronto e conferido. Não testado no jogo; as mãos do piloto devem ficar na altura antiga |
 
 ## Mods
 

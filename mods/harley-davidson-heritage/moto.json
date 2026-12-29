@@ -5,11 +5,13 @@
   "corpo": "mata-cachorro-heritage",
   "troca": [
     "encosto-touring-heritage",
-    "ferros-dos-baus-heritage"
+    "ferros-dos-baus-heritage",
+    "guidao-alto-heritage"
   ],
   "versao_de_fabrica": "610964c3",
   "pecas": {
     "Encosto novo (entra no Encosto 2)": "sissybar_allbk_02",
+    "Guidão alto (entra no Stock Handlebars)": "handlebars_stock",
     "Traseira 2": "rear_extras_tourbk_02",
     "Para-brisa 1": "windshield_tourbk_01",
     "Escape 2": "exhaust_tourbk_02"
@@ -18,5 +20,10 @@
     "motor e escape": "f975f74e",
     "garfo": "218f6c1b",
     "guidão e frisos": "d4b7553e"
+  },
+  "pneus": {
+    "Faixa branca (White Wall III)": "212b397f",
+    "Lateral do pneu": "476c4a2f",
+    "Banda do pneu": "ccdd00ee"
   }
 }

@@ -2,14 +2,41 @@
   "nome": "guidao-alto-heritage",
   "descricao": "Guidão alto (ape hanger) para a Sovereign",
   "acabamentos": {
-    "Cromo": [11, 12, 26, 42, 140, 142, 156, 157, 164],
-    "Metal polido": [31, 44],
-    "Preto fosco": [9, 38, 45, 49, 121, 194],
-    "Borracha": [43]
+    "Cromo": [
+      11,
+      12,
+      26,
+      42,
+      140,
+      142,
+      156,
+      157,
+      164
+    ],
+    "Metal polido": [
+      31,
+      44
+    ],
+    "Preto fosco": [
+      9,
+      38,
+      45,
+      49,
+      121,
+      194
+    ],
+    "Borracha": [
+      43
+    ]
   },
   "niveis": {
     "perto": "levels.rpf/levels/americas/vehicles/vehicles_motorbikes.rpf/sovereign107_handlebars_stock_hi.zft",
     "médio": "levels.rpf/levels/americas/vehicles/vehicles_motorbikes.rpf/sovereign107_handlebars_stock_mid.zft",
     "longe": "levels.rpf/levels/americas/vehicles/vehicles_motorbikes.rpf/sovereign107_handlebars_stock.zft"
+  },
+  "zonas": {
+    "31": 12,
+    "44": 12,
+    "49": 12
   }
 }

@@ -156,12 +156,12 @@ def cmd_medir(a):
                 print('   osso %-28s %s' % (n, w.round(3).tolist()))
 
 
-def carregar(peca):
+def carregar(peca, funcao='modelar'):
     f = pasta(peca) / 'modelar.py'
     s = importlib.util.spec_from_file_location('modelar_' + peca.replace('-', '_'), f)
     mod = importlib.util.module_from_spec(s)
     s.loader.exec_module(mod)
-    return mod.modelar
+    return getattr(mod, funcao)
 
 
 def cmd_modelar(a):

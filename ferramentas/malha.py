@@ -59,6 +59,16 @@ class Parte:
     def triangulos(self):
         return self.modelo.vetor(self.prim['indices']).reshape(-1, 3).astype(np.int64)
 
+    @property
+    def ossos(self):
+        """O nome do osso que mais puxa cada vértice, ou None se a parte não está presa a ossos."""
+        j, w = self._ler('JOINTS_0'), self._ler('WEIGHTS_0')
+        if j is None:
+            return None
+        nos, juntas = self.modelo.json['nodes'], self.modelo.json['skins'][0]['joints']
+        nomes = np.array([nos[n].get('name', str(n)) for n in juntas])
+        return nomes[j[np.arange(len(j)), 0 if w is None else w.argmax(1)]]
+
     def soltas(self):
         """Peças soltas: uma lista de máscaras de vértices, uma para cada pedaço que não encosta nos outros."""
         _, w = np.unique(np.round(self.pontos * 20000).astype(np.int64), axis=0, return_inverse=True)

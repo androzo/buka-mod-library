@@ -19,6 +19,7 @@ class Secao(Parte):
         self.p, self.t = casca.points_of(secao), casca.tris_of(secao)
 
     triangulos = property(lambda self: self.t)
+    ossos = property(lambda self: np.array(self.casca.bone)[self.casca.bones_of(self.secao)])
 
     @property
     def pontos(self):

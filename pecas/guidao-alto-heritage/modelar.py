@@ -4,7 +4,7 @@ O cano sobe logo depois da mesa e o resto (manoplas, manetes, botões) sobe junt
 """
 import numpy as np
 
-from malha import varrer
+from malha import suave, varrer
 
 ALTURA = .18   # quanto as manoplas sobem, em metros
 RECUO = -.02   # quanto elas andam para a frente (negativo: para trás)
@@ -34,3 +34,23 @@ def modelar(modelo, nivel):
                 parte.deformar(cano, solta)
             elif a > .15 or b < -.15:
                 parte.deformar(sobe, solta)
+
+
+def acompanhar(modelo, nivel):
+    """No modelo principal da moto: os retrovisores sobem com o guidão, e os cabos esticam até as manetes."""
+    achou = False
+    for parte in modelo.partes:
+        ossos = parte.ossos
+        if ossos is None:
+            continue
+        espelhos = np.char.startswith(ossos, 'mirror_')
+        cabos = ossos == 'brake_cable_f_top'
+        achou |= espelhos.any()
+        parte.deformar(sobe, espelhos)
+
+        def estica(p):
+            quanto = suave(p[:, 2], .36, .46) * suave(np.abs(p[:, 0]), .11, .16)
+            return p + quanto[:, None] * [0, RECUO, ALTURA]
+        parte.deformar(estica, cabos)
+    if not achou:
+        raise ValueError('não achei os retrovisores no modelo')
