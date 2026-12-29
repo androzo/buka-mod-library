@@ -8,7 +8,7 @@
 | **O que muda no jogo** | 19 números na memória, no som reserva de moto, devolvidos ao desligar. Nenhum arquivo do jogo muda |
 | **Arquivo que instala** | `RoncoHarley.asi`, na pasta de mods |
 | **Como remover** | Apague esse arquivo |
-| **Versão** | 1.1 |
+| **Versão** | 1.2 |
 
 ## Como funciona
 
@@ -18,6 +18,9 @@ o motor (buzina, freios, rodas) e toca o ronco por cima.
 
 - Desde a 1.1 o mod pergunta ao próprio jogo onde está a tabela de som. A 1.0 a procurava na memória, o que podia levar meio minuto,
   e a moto criada nesse tempo ficava com o motor original. A procura continua como reserva.
+- Desde a 1.2 a partida tem motor de arranque e toca assim que você senta, sem esperar o jogo. Se a moto sair andando, o
+  arranque termina antes de o ronco entrar. Moto deixada ligada não dá partida de novo.
+- Desde a 1.2 o acelerador segurado não mistura voltas gravadas com ele solto, o que soava como acelerar e parar.
 - A Sovereign 107 e as outras motos do jogo ficam como são.
 - Outra moto nova de mod, sem som próprio, também fica sem motor enquanto este mod está ligado.
 - Uma moto guarda o som com que foi criada. As que já existiam quando o mod ligou têm que ser criadas de novo.
@@ -28,8 +31,11 @@ o motor (buzina, freios, rodas) e toca o ronco por cima.
 ## O som
 
 Do pacote `cd6636-harleyengine-sound` do GTA V, que é de outro autor: não entra no repositório, e é preciso pedir licença antes de
-publicar o `.asi` pronto. Usa a aceleração, a desaceleração e a marcha lenta (escapamento e motor somados), a partida e
+publicar o `.asi` pronto. Usa a aceleração, a desaceleração e a marcha lenta (escapamento e motor somados), o motor pegando e
 os quatro estouros.
+
+O motor de arranque é de uma Road King gravada por valeriocn (https://freesound.org/people/valeriocn/sounds/869327/, licença CC0).
+Vem da pasta `vtwin-cruiser` do kit ModDev.
 
 ## Montar
 
@@ -44,8 +50,8 @@ Precisa do kit ModDev ao lado do repositório, do Visual Studio 2022 com C++, do
 
 | Etapa | Resultado | Data |
 |---|---|---|
-| Compila e passa nos testes | 1.1: som 33 de 33, silenciador 27 de 27, simulador sem falhas | 2026-12-29 |
+| Compila e passa nos testes | 1.2: som 39 de 39, silenciador 27 de 27, simulador sem falhas | 2026-12-29 |
 | Revisão do código por outra pessoa | não feita | |
-| Teste no jogo | 1.0: o ronco toca, mas às vezes o motor original continua. 1.1: não testada | 2026-12-29 |
+| Teste no jogo | 1.0: o ronco toca, mas às vezes o motor original continua; depois deu certo. Faltava o arranque, e o acelerador segurado soava como acelerar e parar. 1.1 e 1.2: não testadas | 2026-12-29 |
 
 A ligação entre o nome da moto e o som reserva foi lida no executável do jogo (1.0.2.1), não ouvida no jogo ainda.

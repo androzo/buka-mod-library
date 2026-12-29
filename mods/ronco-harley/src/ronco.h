@@ -60,6 +60,9 @@ inline bool readBank(const void* wav, size_t wavSize, const char* text, size_t t
     return bank.cycles.size() >= 20;
 }
 
+// Seconds of the starter's recording before the running engine's (preparar.py, partida): heard even if the bike moves off.
+const float CRANK = 0.82f;
+
 class Speaker : IXAudio2VoiceCallback, IXAudio2EngineCallback {
 public:
     // Safe to call again. FALSE when it can't; WHY says it in a few words.
@@ -133,7 +136,7 @@ public:
     // The starter motor and the engine catching, from the recording; it goes over into the running engine by itself.
     void start() { wantStart = true; }
     bool isStarting() const { return starting; }
-    // The bike is already moving: goes over at once.
+    // The bike is already moving: goes over as soon as the engine has caught.
     void hurry() { wantHurry = true; }
 
     // COUNT pops from the exhaust, GAP ms apart, LEVEL 1 as loud as the engine pulling.
@@ -221,7 +224,7 @@ private:
             float x = player->next(rpm, load) * (0.80f + 0.35f * push);
             if (starterAt < starter.size() && starterShare > 0) {
                 const size_t left = starter.size() - starterAt;
-                if (leaving) starterShare -= 5.0f / static_cast<float>(bank.rate);
+                if (leaving && static_cast<float>(starterAt) >= CRANK * static_cast<float>(bank.rate)) starterShare -= 5.0f / static_cast<float>(bank.rate);
                 const float k = std::max(0.0f, std::min(starterShare, static_cast<float>(left) / (0.6f * static_cast<float>(bank.rate))));
                 x = x * std::sqrt(1 - k) + starter[starterAt++] * 0.80f * std::sqrt(k);
             }

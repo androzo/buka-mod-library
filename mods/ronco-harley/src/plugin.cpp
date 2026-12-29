@@ -19,7 +19,7 @@
 
 #define MOD_ID "buka.ronco-harley"  // never changes: Kerosene saves the settings under this name
 #define MOD_NAME "Ronco Harley"
-#define MOD_VERSION "1.1"
+#define MOD_VERSION "1.2"
 #define TAG "[RoncoHarley] "
 
 struct Model {
@@ -68,17 +68,22 @@ static const int BASS_COUNT = 3;
 
 static ronco::Speaker& g_speaker = *new ronco::Speaker;  // never destroyed: onUnload closes it
 static ronco::Gearbox g_gearbox;
+static ronco::Throttle g_throttle;
 static ronco::PopRules g_popRules;
 static Vehicle g_ridden;                     // the vehicle looked at last, and whether it is one of MODELS
 static bool g_riddenSounds, g_driving;
 static bool g_roncoFailed;                   // said once: not tried again until it is switched on again
 static ULONGLONG g_roncoRetry;
 static LONGLONG g_roncoClock;
-static float g_roncoSpeed, g_roncoPull;
 static bool g_engineRuns, g_engineSeen;      // as the game says, for g_ridden; SEEN: it said yes at least once
 static bool g_engineStood;                   // it was seen stopped with the player on it
 static bool g_engineAssumed;                 // it moves but the game says no: taken as running until the player gets off
 static ULONGLONG g_engineMoving;
+static bool g_mounted;                       // the player has just taken the handlebars
+static ULONGLONG g_ignition;                 // when the starter was last played on this ride
+static const ULONGLONG IGNITION_MS = 3000;   // the ronco goes on this long without the game's engine, for it to start
+static Vehicle g_left;                       // the last bike ridden, and whether its engine has been running ever since
+static bool g_leftRunning;
 static Vehicle g_told;                       // the bike the player was told to make again, since the ronco was switched on
 
 static void setRonco(bool on) {
@@ -108,11 +113,17 @@ static bool isOurs(Vehicle vehicle) {
     return yes;
 }
 
+// The native has no name: it sits among the GET_IS_VEHICLE_... ones and half of its uses in the game's scripts are right
+// beside SET_VEHICLE_ENGINE_ON (notebook/functions.md).
+static bool gameSaysRunning(Vehicle bike) { return vh::invoke<BOOL>(0xD33613CFE552CF8Aull, bike) != FALSE; }
+
 // The bike whose engine should be heard: one of MODELS with the player at the handlebars.
 static Vehicle roncoBike() {
     const Ped me = player();
     if (!me.valid() || !inAnyVehicle(me)) {
         g_ridden = Vehicle{};
+        g_driving = false;
+        if (g_leftRunning && (!ENTITY::DOES_ENTITY_EXIST(g_left) || !gameSaysRunning(g_left))) g_leftRunning = false;
         return Vehicle{};
     }
     const Vehicle now = PED::GET_VEHICLE_PED_IS_USING(me, FALSE);
@@ -122,11 +133,13 @@ static Vehicle roncoBike() {
         g_riddenSounds = isOurs(now);
         g_driving = false;
         g_engineRuns = g_engineSeen = g_engineAssumed = g_engineStood = false;
-        g_engineMoving = 0;
+        g_engineMoving = g_ignition = 0;
+        g_mounted = false;
     }
     if (!g_riddenSounds) return Vehicle{};
     const bool driving = VEHICLE::GET_PED_IN_VEHICLE_SEAT(now, -1) == me;
     if (driving != g_driving) logLine(driving ? TAG "at the handlebars" : TAG "not at the handlebars");
+    g_mounted = driving && (g_mounted || !g_driving);
     g_driving = driving;
     return driving ? now : Vehicle{};
 }
@@ -164,25 +177,32 @@ static bool isIn(const std::vector<Vehicle>& list, Vehicle vehicle) {
 // Whether this bike was made without the game's engine sound.
 static bool isSilent(Vehicle bike) { return g_silenced ? !isIn(g_loud, bike) : isIn(g_silent, bike); }
 
-// Whether the bike's engine is running. The native has no name: it sits among the GET_IS_VEHICLE_... ones and half of its
-// uses in the game's scripts are right beside SET_VEHICLE_ENGINE_ON (notebook/functions.md). In case it means
-// something else, a moving bike counts as running too: at once if it never said yes, else after 2 seconds.
+// Whether the bike's engine should be heard: it runs, or its starter is being played. In case the native means something
+// else, a moving bike counts as running too: at once if it never said yes, else after 2 seconds.
 static bool engineRuns(Vehicle bike, float speed) {
-    const bool runs = vh::invoke<BOOL>(0xD33613CFE552CF8Aull, bike) != FALSE;
+    const bool runs = gameSaysRunning(bike);
     g_engineSeen = g_engineSeen || runs;
     if (runs || speed < 5) g_engineMoving = 0;
     else if (!g_engineMoving) g_engineMoving = GetTickCount64();
     if (g_engineMoving && (!g_engineSeen || GetTickCount64() - g_engineMoving > 2000)) g_engineAssumed = true;
     const bool now = runs || g_engineAssumed;
     if (now != g_engineRuns) logLine(runs ? TAG "engine running" : now ? TAG "engine taken as running" : TAG "engine stopped");
-    // The game's starter goes silent with its engine: the recording's takes its place.
-    if (runs && g_engineStood && isSilent(bike)) {
+    // The game's starter goes silent with its engine: the recording's takes its place. It starts as the player sits down,
+    // for the bike not to move off before it ends, unless the engine was left running; or when a stopped engine starts.
+    const ULONGLONG time = GetTickCount64();
+    const bool leftOn = g_mounted && runs && g_leftRunning && g_left == bike;
+    if (leftOn) logLine(TAG "no starter: the engine was left running");
+    if (((g_mounted && !leftOn && speed < 3) || (runs && g_engineStood && time - g_ignition > IGNITION_MS)) && isSilent(bike)) {
         g_speaker.start();
+        g_ignition = time;
         logLine(TAG "starter");
     }
+    g_mounted = false;
+    g_left = bike;
+    g_leftRunning = runs;
     g_engineStood = !now;
     g_engineRuns = now;
-    return now;
+    return now || (g_ignition && time - g_ignition < IGNITION_MS);
 }
 
 // The flame: one of the game's own exhaust effects on the bike's exhaust bones, so it points where the pipe does.
@@ -243,6 +263,7 @@ static void updateRonco() {
     if (!bike.valid() || !speakerReady() || !engineRuns(bike, speed)) {
         g_speaker.rest();
         g_gearbox.reset();
+        g_throttle.rest();
         g_popRules.reset();
         g_popTest = false;
         g_flamed = g_speaker.popsPlayed();  // the ones that fade out now get no flame on the next ride
@@ -253,25 +274,17 @@ static void updateRonco() {
     QueryPerformanceCounter(&now);
     QueryPerformanceFrequency(&second);
     float dt = 0;
-    if (g_roncoClock) {
-        dt = static_cast<float>(now.QuadPart - g_roncoClock) / static_cast<float>(second.QuadPart);
-        if (dt > 0.0001f && dt < 0.2f) {  // how hard it pulls, for controls this doesn't know
-            const float pull = (speed - g_roncoSpeed) / dt / 5.0f;
-            g_roncoPull += (std::max(0.0f, std::min(1.0f, pull)) - g_roncoPull) * std::min(1.0f, dt * 6);
-        }
-    } else {
-        g_roncoPull = 0;
-    }
+    if (g_roncoClock) dt = static_cast<float>(now.QuadPart - g_roncoClock) / static_cast<float>(second.QuadPart);
     if (speed > 3) g_speaker.hurry();
     g_roncoClock = now.QuadPart;
-    g_roncoSpeed = speed;
 
     const bool front = gameInView() != FALSE;
     float pedal = 0;
     VhPad pad{};
     if (getPadState(&pad)) pedal = static_cast<float>(pad.rightTrigger) / 255.0f;
     if (front && (GetAsyncKeyState('W') & 0x8000)) pedal = 1;
-    const float throttle = std::max(speed > 2 ? g_roncoPull : 0, pedal);
+    if (!g_engineRuns) pedal = 0;  // still starting
+    const float throttle = g_throttle.step(dt, speed, pedal);
     const float rpm = g_gearbox.step(dt, speed, throttle);
     g_speaker.set(rpm, g_gearbox.load(throttle), front ? static_cast<float>(g_roncoVolume) / 100.0f : 0.0f, BASS_DB[g_roncoBass]);
 

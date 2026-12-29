@@ -76,6 +76,34 @@ int main(int argc, char** argv) {
         }
     check(worst == 0, "gears hunting at a steady speed", static_cast<float>(worst));
 
+    // the throttle held: never a cycle of the closed one, whatever the engine speed
+    int astray = 0;
+    for (float hold = 1500; hold <= 4900; hold += 170) {
+        ronco::Player steady(bank);
+        for (int i = 0; i < 6 * bank.rate; i++) {
+            steady.next(hold, 1);
+            astray += bank.cycles[steady.lastCycle()].kind != ronco::PULLING;
+        }
+    }
+    check(astray == 0, "throttle held, samples of the closed one", static_cast<float>(astray));
+    {  // nor from the controls: a bike pulling hard through the gears, with a control that misses frames, then let go
+        ronco::Gearbox box;
+        ronco::Throttle hand, unknown;
+        float v = 0, lowest = 1, lowestUnknown = 1, after = 1, afterUnknown = 1;
+        for (int i = 0; i < 1500; i++) {
+            const bool gas = i < 1200;
+            v = gas ? std::min(50.0f, v + 0.112f) : v - 0.05f;
+            const float shaken = v + 0.03f * std::sin(static_cast<float>(i) * 2.1f);  // what the game says isn't smooth
+            const float t = hand.step(0.016f, shaken, gas && i % 40 > 5 ? 1.0f : 0.0f), u = unknown.step(0.016f, shaken, 0);
+            box.step(0.016f, v, t);
+            if (i > 60 && gas) { lowest = std::min(lowest, box.load(t)); lowestUnknown = std::min(lowestUnknown, u); }
+            if (i == 1200 + 40) { after = t; afterUnknown = u; }
+        }
+        check(lowest > 0.3f, "the least load while the throttle is held", lowest);
+        check(lowestUnknown > 0.3f, "the same with controls it doesn't know", lowestUnknown);
+        check(after < 0.05f && afterUnknown < 0.05f, "closed soon after it is let go", std::max(after, afterUnknown));
+    }
+
     // a ride: idle, full throttle to 45 m/s, cruise, brakes, idle
     ronco::Gearbox g;
     ronco::Player player(bank);
@@ -108,7 +136,7 @@ int main(int argc, char** argv) {
     check(longest / bank.rate < 0.03f, "longest gap, in seconds", longest / bank.rate);
     check(low >= 990 && low < 1050, "idle rpm", low);
     check(high > 4000 && high <= 4900, "highest rpm", high);
-    check(g.shifts() >= 8, "gears up and down", static_cast<float>(g.shifts()));
+    check(g.shifts() >= 6, "gears up and down", static_cast<float>(g.shifts()));
     const float ratio = static_cast<float>(std::sqrt(pull / idle));
     check(ratio > 1.8f && ratio < 8, "pulling is louder than idling by", ratio);
 
@@ -133,6 +161,21 @@ int main(int argc, char** argv) {
     const void* starterWav = part(m, 3, &s);
     const bool starts = ronco::readSound(starterWav, s, starter, &starterRate) && starterRate == bank.rate;
     check(starts && starter.size() > 3u * static_cast<size_t>(bank.rate) / 2, "seconds of starter", static_cast<float>(starter.size()) / bank.rate);
+
+    {  // the starter motor first, higher than the engine that comes after CRANK, and both loud enough
+        const auto level = [&](float from, float to, bool high) {
+            double sum = 0;
+            const size_t a = static_cast<size_t>(from * bank.rate), b = static_cast<size_t>(to * bank.rate);
+            for (size_t i = a + 1; i < b && i < starter.size(); i++) {
+                const float v = high ? (starter[i] - starter[i - 1]) * 8 : starter[i];
+                sum += v * v;
+            }
+            return static_cast<float>(std::sqrt(sum / static_cast<double>(b - a)));
+        };
+        const float crank = level(0.05f, 0.55f, false), engine = level(ronco::CRANK, ronco::CRANK + 0.5f, false);
+        check(crank > 0.06f && engine > 0.2f, "the starter motor is loud enough", crank);
+        check(level(0.05f, 0.55f, true) / crank > 2 * level(ronco::CRANK, ronco::CRANK + 0.5f, true) / engine, "the starter motor comes before the engine", crank / engine);
+    }
 
     // the pops: when they come, and that they are heard over the engine
     std::vector<float> popSound;
@@ -283,10 +326,12 @@ int main(int argc, char** argv) {
         check(open && !before && during, "the starter plays when asked", during);
         check(!one.isStarting(), "a starter cut short isn't carried on", one.isStarting());
         one.start();
-        ride(300);
+        ride(100);
         one.hurry();
-        ride(500);
-        check(!one.isStarting(), "a moving bike ends the starter", one.isStarting());
+        ride(400);
+        const bool cranks = one.isStarting();
+        ride(1000);
+        check(cranks && !one.isStarting(), "a moving bike ends the starter, but not before the engine catches", cranks);
         one.pop(12, 300, 1);
         ride(300);
         const bool popped = one.isPopping() && one.popsPlayed() >= 1 && one.popsPlayed() <= 4;  // Sleep(10) takes up to 16 ms

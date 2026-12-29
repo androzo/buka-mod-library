@@ -119,8 +119,8 @@ private:
         for (size_t i = 0; !round && i < bank.cycles.size(); i++) {
             const Cycle& c = bank.cycles[i];
             float now = std::fabs(std::log(bank.rpm(c) / rpm)) * 20;                  // 5 % off costs 1
-            if (c.kind != kind) now += c.kind == IDLING || kind == IDLING ? 8.0f : 1.2f;  // the idle is a sound of its own
-            if (count - used[i] < 45) now += 3.0f * (1 - static_cast<float>(count - used[i]) / 45);  // not the same again soon
+            if (c.kind != kind) now += 20;  // never mixed: with the throttle held, a cycle of the closed one is heard as letting go
+            if (count - used[i] < 14) now += 3.0f * (1 - static_cast<float>(count - used[i]) / 14);  // not the same again soon
             if (i != last + 1) now += 0.35f;                                          // the next one recorded fits best
             now += chance() * 0.35f;
             if (now < cost) { cost = now; best = i; }

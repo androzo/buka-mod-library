@@ -118,6 +118,10 @@ VH_API uint64_t* nativeCall() {
     // With SIM_RIDE=after the player gets on the bike only once the game's engine is silent: a bike made afterwards.
     static const uint64_t RIDES = sim_native_id("IS_PED_IN_ANY_VEHICLE");
     if (id == RIDES && (!g_emptied || static_cast<ULONGLONG>(g_now) < g_emptied + 300) && GetEnvironmentVariableA("SIM_RIDE", nullptr, 0)) result[0] = 0;
+    // With SIM_RIDE=twice, the same and then off for half a second and on again.
+    char ride[8] = "";
+    GetEnvironmentVariableA("SIM_RIDE", ride, sizeof ride);
+    if (id == RIDES && !strcmp(ride, "twice") && g_emptied && static_cast<ULONGLONG>(g_now) > g_emptied + 1000 && static_cast<ULONGLONG>(g_now) < g_emptied + 1500) result[0] = 0;
     if (id == EXISTS && entity == BIKE) result[0] = 1;
     return result;
 }

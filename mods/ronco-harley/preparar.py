@@ -4,7 +4,9 @@
 
 Tudo vai para local/ronco-harley, fora do Git: o som é de outro autor e os números saem do jogo.
   banco/ronco.wav, ronco.txt   aceleração, desaceleração e marcha lenta, e uma linha para cada volta do motor
-  banco/partida.wav, pops.wav  o motor pegando e quatro estouros do escapamento
+  banco/partida.wav, pops.wav  o arranque com o motor pegando, e quatro estouros do escapamento
+
+O pacote não tem motor de arranque: ele vem da gravação de uma Road King (CC0) que está no V-Twin Cruiser, do kit ModDev.
   gerado/som_reserva.h         o som que o jogo dá a uma moto sem ficha própria, e o que passa a ficar no lugar
 """
 import json
@@ -29,6 +31,7 @@ TAXA, ORIGEM = 48000, 32000
 ESCAPE_SOBE, ESCAPE_DESCE, ESCAPE_LENTA = 0x03AB9171, 0x0E804842, 0x179DDCAA
 MOTOR_SOBE, MOTOR_DESCE = 0x1F7402AA, 0x18648298
 PEGADA = 0x10ADAA99
+ARRANQUE = RAIZ.parent / 'ModDev/vtwin-cruiser/audio/roadking/partida.wav'
 ESTOUROS = (0x08D3F9BA, 0x0E83C51B, 0x1706D620, 0x1CAC216C)
 
 # volume do motor sobre o do escapamento, e o da marcha lenta, que no GTA V é abaixado pelo jogo
@@ -133,6 +136,28 @@ def gravar(nome, x):
     print('%s: %.1f s' % (nome, len(x) / TAXA))
 
 
+def partida(pegada):
+    """0,6 s do motor de arranque e o instante em que o motor pega, da Road King, e daí em diante o motor do pacote. O motor do
+    pacote entra em 0,82 s: é o CRANK de ronco.h, até onde a partida toca mesmo com a moto andando."""
+    with wave.open(str(ARRANQUE), 'rb') as w:
+        if w.getparams()[:3] != (1, 2, TAXA):
+            sys.exit('a gravação do arranque não está no formato esperado')
+        r = np.frombuffer(w.readframes(w.getnframes()), '<i2') / 32768
+    q = lambda s: int(s * TAXA)
+    a = r[q(1.08):q(1.90)].copy()
+    pega = q(1.69) - q(1.08)            # aqui o motor pega: o arranque, gravado baixo, sobe mais
+    a *= np.interp(np.arange(len(a)), [0, pega - 480, pega], [4.5, 4.5, 2.4])
+    a[:480] *= np.linspace(0, 1, 480)
+    junta = q(.10)
+    a[-junta:] *= np.linspace(1, 0, junta) ** .5
+    x = np.zeros(len(a) - junta + q(1.4))
+    x[:len(a)] = a
+    p = pegada[:q(1.4)] / abs(pegada).max() * .8
+    p[:junta] *= np.linspace(0, 1, junta) ** .5
+    x[len(a) - junta:] += p
+    return np.clip(x, -.95, .95)
+
+
 def banco(sons):
     k = TAXA / ORIGEM
     trechos = []        # som, voltas (meio, tamanho), tipo: 0 puxando, 1 soltando, 2 marcha lenta
@@ -167,9 +192,7 @@ def banco(sons):
     gravar('ronco.wav', som / alto * .97)
     (FORA / 'banco' / 'ronco.txt').write_text('\n'.join(linhas) + '\n', 'ascii')
 
-    p = para_48k(sons[PEGADA][0])
-    p[:96] *= np.linspace(0, 1, 96)
-    gravar('partida.wav', p / abs(p).max() * .8)
+    gravar('partida.wav', partida(para_48k(sons[PEGADA][0])))
     cada = max(len(para_48k(sons[e][0])) for e in ESTOUROS) + 200
     pops = []
     for e in ESTOUROS:
