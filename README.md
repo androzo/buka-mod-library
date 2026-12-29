@@ -77,3 +77,4 @@ quando ela entra num mod que faz essa troca, como o da Heritage.
 |---|---|---|
 | [Harley Davidson Heritage](mods/harley-davidson-heritage/MOD.md) | Moto nova a partir da Sovereign, preta e cromada, com o mata-cachorro e o encosto daqui | Pacote montado e conferido. Não testado no jogo |
 | [Harley Street Glide](mods/street-glide/MOD.md) | Moto nova com a malha de um mod do GTA V, no molde da VCPD Cruiser | No jogo: aparece inteira e anda. Falta ver o painel |
+| [Ronco Harley](mods/ronco-harley/MOD.md) | Som de Harley de um pacote do GTA V na Heritage e na Street Glide, no lugar do motor do jogo | Compila e passa nos testes. Não testado no jogo |
