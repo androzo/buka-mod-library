@@ -116,7 +116,7 @@ class Molde(zft.Molde):
         for k in (k for k in range(52) if s.w[k]):
             if s.chan[k] < 0:
                 raise ValueError('canal %d sem lugar no cabeçalho' % k)
-            corpo += bytes(len(corpo) % 2)
+            corpo += bytes(-len(corpo) % 4)      # o jogo lê cada canal a partir de um múltiplo de 4
             struct.pack_into('<I', self.v, s.decl + 4 * k, len(corpo))
             struct.pack_into('<I', cab, 4 * s.chan[k], (len(corpo) // 2) << 8 | s.head[s.chan[k]] & 255)
             corpo += c[k].tobytes()
