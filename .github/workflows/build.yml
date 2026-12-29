@@ -60,7 +60,7 @@ jobs:
           mkdir dist
           mv local/dist/*.zip dist/
           (cd dist && sha256sum *.zip > SHA256SUMS.txt)
-          unzip -q dist/*.zip -d clean
+          7z x -y -oclean dist/*.zip > /dev/null
           mv clean/* clean/bike
       - name: The download starts without the Python of this machine
         shell: cmd
