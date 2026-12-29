@@ -19,7 +19,7 @@
 
 #define MOD_ID "buka.ronco-harley"  // never changes: Kerosene saves the settings under this name
 #define MOD_NAME "Ronco Harley"
-#define MOD_VERSION "1.0"
+#define MOD_VERSION "1.1"
 #define TAG "[RoncoHarley] "
 
 struct Model {
@@ -314,11 +314,13 @@ static std::vector<Vehicle> vehiclesNotIn(const std::vector<Vehicle>& others) {
 }
 
 static void updateMute() {
+    size_t imageSize = 0;
+    if (!g_engine.image) g_engine.image = reinterpret_cast<uint64_t>(getGameImage(&imageSize));
     const mute::Event what = g_engine.update(g_roncoOn && g_muteOn && !g_roncoFailed);
     if (what != mute::NONE) {
         static const char* const SAID[] = {"", "looking for the sound table", "sound table not found", "silenced", "back", "the sound table changed"};
         char text[100];
-        snprintf(text, sizeof text, TAG "original engine: %s", SAID[what]);
+        snprintf(text, sizeof text, TAG "original engine: %s, %d vehicles about", SAID[what], static_cast<int>(vehiclesNotIn({}).size()));
         logLine(text);
     }
     if (what == mute::SILENCED && !g_silenced) {

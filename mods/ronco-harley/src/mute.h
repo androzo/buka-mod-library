@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cstdint>
+#include <cstring>
 #include <vector>
 
 #include "som_reserva.h"  // made by preparar.py: where things are, and what they are
@@ -59,7 +60,31 @@ inline bool isTable(uint64_t data, State* now) {
     return true;
 }
 
-// The address of the table's data, or 0.
+// Where the game's own code looks for its sound tables: GETTER (build 1.0.2.1) gives the list of them. The answer comes at once,
+// so the engine is silent before the first bike is made. 0 when the code isn't as expected or the table isn't loaded yet.
+const uint32_t GETTER = 0x4DDB100;
+
+inline uint64_t ask(uint64_t image) {
+    uint8_t code[15];
+    const uint8_t starts[] = {0x48, 0x63, 0xC1, 0x48, 0x8D, 0x15}, ends[] = {0x48, 0x8B, 0x04, 0xC2, 0xC3};
+    if (!image || !readAt(image + GETTER, code, sizeof code) || !std::equal(starts, starts + 6, code) || !std::equal(ends, ends + 5, code + 10))
+        return 0;
+    int32_t away;
+    memcpy(&away, code + 6, 4);
+    uint64_t manager = 0, list = 0;
+    uint16_t count = 0;
+    if (!readAt(image + GETTER + 10 + static_cast<int64_t>(away), &manager, 8) || !manager || !readAt(manager + 0x58, &list, 8) ||
+        !readAt(manager + 0x60, &count, 2) || !list || count > 256)
+        return 0;
+    for (int i = 0; i < count; i++) {
+        uint64_t data = 0;
+        State now;
+        if (readAt(list + i * 0xF8ull + 0x10, &data, 8) && data && isTable(data, &now)) return data;
+    }
+    return 0;
+}
+
+// The address of the table's data, or 0. The slow way, for when ask() can't: goes through the game's memory.
 inline uint64_t find(const std::atomic<bool>& stop) {
     const size_t PAGE = 4096, CHUNK = 1 << 20;
     uint32_t* buffer = static_cast<uint32_t*>(VirtualAlloc(nullptr, CHUNK, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
@@ -115,18 +140,33 @@ enum Event { NONE, LOOKING, NOT_FOUND, SILENCED, RESTORED, CHANGED };  // CHANGE
 
 class Engine {
 public:
+    uint64_t image = 0;         // where the game is in memory, for ask()
+    ULONGLONG patience = 5000;  // ms of asking in vain before the search starts
+
     // Once a frame. Says what has just happened.
     Event update(bool silent) {
         const ULONGLONG now = GetTickCount64();
-        if (thread) {
-            if (WaitForSingleObject(thread, 0) != WAIT_OBJECT_0) return NONE;
-            CloseHandle(thread);
-            thread = nullptr;
-            if (!data) {
-                next = now + 15000;
-                return NOT_FOUND;
+        if (!data && !stop && image && (silent || owed)) {  // goes on during the search: the game may load the table meanwhile
+            if (!waiting) waiting = now;
+            if (now >= nextAsk) {
+                nextAsk = now + 50;
+                data = ask(image);
+                if (data) next = waiting = 0;
             }
-            next = 0;
+            if (!data && !thread && now - waiting < patience) return NONE;
+        }
+        if (thread) {
+            if (WaitForSingleObject(thread, 0) == WAIT_OBJECT_0) {
+                CloseHandle(thread);
+                thread = nullptr;
+                if (!data) {
+                    data = found;
+                    next = data ? 0 : now + 15000;
+                    if (!data) return NOT_FOUND;
+                }
+            } else if (!data) {
+                return NONE;
+            }
         }
         if (silent != asked) tries = 0;
         asked = silent;
@@ -136,13 +176,13 @@ public:
             return start() ? LOOKING : NONE;
         }
         if (now < next && (silent == applied || failed)) return NONE;
-        next = now + 2000;  // looks now and then, in case the game loads the table again
+        next = now + 200;  // looks now and then, in case the game loads the table again
         State is;
         if (!isTable(data, &is)) {
             data = 0;
             owed = owed || applied;
             applied = false;
-            next = now + 15000;
+            next = nextAsk = waiting = 0;  // asked for again at the next frame
             return CHANGED;
         }
         if (silent == applied && is == (silent ? QUIET : ORIGINAL)) {
@@ -189,7 +229,7 @@ private:
         Engine& e = *static_cast<Engine*>(self);
         const HMODULE held = e.held;
         SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_LOWEST);
-        e.data = find(e.stop);
+        e.found = find(e.stop);
         FreeLibraryAndExitThread(held, 0);
     }
 
@@ -197,16 +237,18 @@ private:
     bool start() {
         if (stop || !GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, reinterpret_cast<LPCWSTR>(&work), &held))
             return false;
+        found = 0;
         thread = CreateThread(nullptr, 0, work, this, 0, nullptr);
         if (!thread) FreeLibrary(held);
         return thread != nullptr;
     }
 
-    uint64_t data = 0;  // the search's until its thread has ended, then the script's
+    uint64_t data = 0;   // the script's
+    uint64_t found = 0;  // the search's until its thread has ended
     HMODULE held = nullptr;
     HANDLE thread = nullptr;
     std::atomic<bool> stop{false};
-    ULONGLONG next = 0;
+    ULONGLONG next = 0, nextAsk = 0, waiting = 0;
     int tries = 0;
     bool applied = false;
     bool asked = false;
