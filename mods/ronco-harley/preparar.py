@@ -16,7 +16,7 @@ import zlib
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(RAIZ / 'ferramentas'), str(RAIZ / 'local' / 'pylib')]
+sys.path[:0] = [str(RAIZ / 'tools'), str(RAIZ / 'local' / 'pylib')]
 import gta  # noqa: E402
 import numpy as np  # noqa: E402
 
@@ -182,7 +182,7 @@ def banco(sons):
 
 def som_reserva(c):
     """O conjunto de sons que o jogo dá a uma moto sem ficha própria (5DEAA6B8), e o da Sovereign sem o motor."""
-    r = subprocess.run([c['vicerpf'], '--names', str(c['nomes']), 'cat', (c['jogo'] / TABELA).as_posix()], capture_output=True)
+    r = subprocess.run([c['vicerpf'], '--names', str(c['names']), 'cat', (c['game'] / TABELA).as_posix()], capture_output=True)
     if r.returncode:
         sys.exit(r.stderr.decode('utf8', 'replace'))
     d = r.stdout[8:]

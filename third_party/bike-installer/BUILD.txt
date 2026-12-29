@@ -1,0 +1,2 @@
+Run with Python 3 and numpy:  python installer.py
+Build the exe:  pyinstaller --onefile --noconsole --name "Bike Installer" installer.py

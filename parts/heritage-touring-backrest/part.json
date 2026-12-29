@@ -1,0 +1,13 @@
+{
+  "name": "heritage-touring-backrest",
+  "description": "Touring-style passenger backrest for the Sovereign",
+  "finishes": {
+    "Chrome": [11, 31, 96],
+    "Rubber": [9, 46]
+  },
+  "levels": {
+    "near": "levels.rpf/levels/americas/vehicles/vehicles_motorbikes.rpf/sovereign107_sissybar_allbk_02_hi.zft",
+    "mid": "levels.rpf/levels/americas/vehicles/vehicles_motorbikes.rpf/sovereign107_sissybar_allbk_02_mid.zft",
+    "far": "levels.rpf/levels/americas/vehicles/vehicles_motorbikes.rpf/sovereign107_sissybar_allbk_02.zft"
+  }
+}

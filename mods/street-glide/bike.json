@@ -1,0 +1,8 @@
+{
+  "name": "stglide",
+  "title": "Harley Street Glide",
+  "wheels": {"front": [0, 0.834, -0.1815], "rear": [0, -0.751, -0.1815]},
+  "factory_version": "610964c3",
+  "no_siren": ["f7df3bd4", "2964c66a", "6bb95519"],
+  "levels": {"_hi": [0], "_mid": [75000, 22000], "": [9000]}
+}

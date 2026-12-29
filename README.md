@@ -1,80 +1,98 @@
 # buka-mod-library
 
-Mods de GTA VI (modo história, offline, versão 1.0.2.1 de Xbox Series) e as ferramentas para remodelar peças que já
-existem no jogo.
+New bikes for GTA VI (story mode, offline, Xbox Series version 1.0.2.1), and the tools to remodel parts that already exist in the
+game.
 
-## Pastas
+![Street Glide and Heritage together in the game](docs/images/both-bikes.webp)
 
-| Pasta | O que tem |
+| Harley Street Glide | Harley Davidson Heritage |
 |---|---|
-| `pecas/<nome>/` | Uma peça remodelada: `peca.json` (de onde ela sai no jogo) e `modelar.py` (o que muda nela) |
-| `mods/<nome>/` | Um mod completo, com o seu próprio `MOD.md` |
-| `ferramentas/` | `gta.py` (comandos), `malha.py` (mexe na malha), `zft.py` (grava malha e texturas novas), `gtav.py` (lê modelos do GTA V), `zonas.py` (lê os acabamentos), `visualizador.html` (página 3D) |
-| `local/` | Só neste PC, fora do Git: caminhos, lista de nomes e tudo o que sai do jogo |
+| ![Street Glide from behind, with a rider](docs/images/street-glide-riding.webp) | ![Heritage from the side](docs/images/heritage-side.webp) |
+| ![Street Glide from the front](docs/images/street-glide-front.webp) | Spawn names: `stglide` and `heritage` |
 
-Arquivos do jogo nunca entram no repositório. Ele guarda só a receita, e cada pessoa tira o modelo da própria cópia.
+The "HARLEY-DAVIDSON" and "107 MILWAUKEE-EIGHT" badges in the photos come from the separate Real Car Logos mod. Without it, the
+Heritage shows the game's own badges.
 
-## Preparar
+## Install
 
-1. Python 3 e `python -m pip install -r requirements.txt`.
-2. [vicerpf](https://github.com/0x000NULL/vicerpf) 0.8.0 ou mais novo.
-3. Copiar `config.exemplo.json` para `local/config.json` e pôr os caminhos.
-4. Uma vez só, montar a lista de nomes, que faz as peças aparecerem pelo nome na busca (demora vários minutos):
-   `vicerpf --names local/nomes.txt names build "<pasta do jogo>" --offline`
+**[Step by step for VODKA](docs/INSTALL.md)**. In short: download the zip from the [releases page](../../releases), unzip it and
+double-click `install.bat`. It builds the bike from your own copy of the game, backs up what it is about to change and installs it.
 
-## Remodelar uma peça
-
-```
-python ferramentas/gta.py buscar "sovereign107*"
-python ferramentas/gta.py extrair levels.rpf/.../sovereign107_handlebars_stock_hi.zft guidao-alto-heritage
-python ferramentas/gta.py medir guidao-alto-heritage
-python ferramentas/gta.py modelar guidao-alto-heritage
-python ferramentas/gta.py ver guidao-alto-heritage
-python ferramentas/gta.py conferir guidao-alto-heritage
-```
-
-`extrair` traz as versões de perto, médio e longe. `ver` faz uma página 3D com antes, depois e os dois juntos.
-Nenhum comando escreve na pasta do jogo nem na de mods.
-
-No `modelar.py`, x aponta para a direita, y para a frente e z para cima, em metros. O que ajuda:
-
-- `parte.soltas()`: separa a peça nos pedaços que não encostam uns nos outros.
-- `parte.deformar(f, quais)`: move os vértices e acerta as normais.
-- `varrer(pontos, velha, nova)`: muda o caminho de um tubo sem mudar a grossura.
-- `varrer(..., corte)`: o mesmo para tubos que se encontram no meio da peça, como um arco.
-- `suave(x, a, b)`: passagem suave de 0 a 1.
-
-Em `peca.json`, `acabamentos` diz como cada zona do modelo aparece na página 3D (cromo, borracha...). É escolhido à mão,
-comparando com o jogo, e não muda nada na peça.
-
-`python ferramentas/catalogo.py` monta uma página com as peças de estrada que a Sovereign já tem, cada uma na moto.
-
-`zonas` passa uma zona da peça para o acabamento de outra (`{"187": 12}` = os ferros viram cromo). Isso muda a peça no jogo, mas só
-quando ela entra num mod que faz essa troca, como o da Heritage.
-
-## Limites
-
-- Modelos `_mid` podem ter um segundo nível de detalhe que o vicerpf não converte. `modelar` não chega nele: veja
-  `mods/harley-davidson-heritage/niveis.py`.
-- Dá para mudar a forma, não a quantidade: vértices, triângulos e materiais ficam os mesmos. Para pôr uma forma nova no
-  lugar de uma peça existe o `vicerpf fit`, que ainda não foi usado aqui.
-- Os ossos não mudam de lugar. Mãos do piloto, acelerador e manetes continuam presos ao ponto antigo.
-- `conferir` prova que o arquivo é aceito, não como ele fica no jogo.
-
-## Peças
-
-| Peça | O que é | Estado |
-|---|---|---|
-| [mata-cachorro-heritage](pecas/mata-cachorro-heritage/modelar.py) | Mata-cachorro no formato das Harley Heritage: estreito em cima, com um degrau de 90 graus para descansar o pé. Fica no modelo principal da moto (`sovereign107`) | Modelo pronto e conferido. Não testado no jogo |
-| [encosto-touring-heritage](pecas/encosto-touring-heritage/modelar.py) | Encosto de garupa com almofada grande, medalhão e bagageiro reto, a partir do `sissybar_allbk_02` | Modelo pronto e conferido. Não testado no jogo |
-| [alforjes-heritage](pecas/alforjes-heritage/modelar.py) | Alforjes de couro com tachas, no lugar dos baús da Traseira 2. Malha nova, gravada por `ferramentas/malha_nova.py` | Modelo pronto e conferido. Não testado no jogo |
-| [ferros-dos-baus-heritage](pecas/ferros-dos-baus-heritage/modelar.py) | Ferros em volta dos baús da Traseira 2: escondidos, ou cromados com `COM_FERROS = True` | Modelo pronto e conferido. Não testado no jogo |
-| [guidao-alto-heritage](pecas/guidao-alto-heritage/modelar.py) | Guidão 18 cm mais alto na Sovereign, cromado | Modelo pronto e conferido. Não testado no jogo; as mãos do piloto devem ficar na altura antiga |
+There is no ready-made bike to download. A finished bike contains models and tables from the game, and those never enter this
+repository or its releases.
 
 ## Mods
 
-| Mod | O que é | Estado |
-|---|---|---|
-| [Harley Davidson Heritage](mods/harley-davidson-heritage/MOD.md) | Moto nova a partir da Sovereign, preta e cromada, com o mata-cachorro e o encosto daqui | Pacote montado e conferido. Não testado no jogo |
-| [Harley Street Glide](mods/street-glide/MOD.md) | Moto nova com a malha de um mod do GTA V, no molde da VCPD Cruiser | No jogo: aparece inteira e anda. Falta ver o painel |
-| [Ronco Harley](mods/ronco-harley/MOD.md) | Som de Harley de um pacote do GTA V na Heritage e na Street Glide, no lugar do motor do jogo | Compila e passa nos testes. Não testado no jogo |
+| Mod | What it is | What you need besides the game | Status |
+|---|---|---|---|
+| [Harley Davidson Heritage](mods/harley-davidson-heritage/MOD.md) | New bike made from the game's Sovereign, black and chrome, with leather saddlebags, a tall handlebar and whitewall tires | Nothing else | Works in the game |
+| [Harley Street Glide](mods/street-glide/MOD.md) | New bike with the mesh of a GTA V mod | The GTA V mod, the VCPD Cruiser pack and Blender | Works in the game. Gauges and dash screen still to be confirmed up close in first person |
+| [Ronco Harley](mods/ronco-harley/MOD.md) | Harley engine sound, from a GTA V sound pack, on the Heritage and the Street Glide | The GTA V sound pack and the ModDev kit to compile it | Builds and passes its tests. Not tested in the game. Still in Portuguese |
+
+## Parts
+
+All of them are on the Heritage.
+
+| Part | What it is |
+|---|---|
+| [heritage-crash-bar](parts/heritage-crash-bar/remodel.py) | Crash bar in the shape of the Harley Heritage ones: narrow at the top, with a 90-degree step to rest the foot. Lives in the bike's main model (`sovereign107`) |
+| [heritage-touring-backrest](parts/heritage-touring-backrest/remodel.py) | Passenger backrest with a large cushion, a medallion and a straight luggage rack, from `sissybar_allbk_02` |
+| [heritage-saddlebags](parts/heritage-saddlebags/remodel.py) | Studded leather saddlebags in place of the bags of Rear 2. New mesh, written by `tools/new_mesh.py` |
+| [heritage-saddlebag-rails](parts/heritage-saddlebag-rails/remodel.py) | Rails around the bags of Rear 2: hidden, or chromed with `WITH_RAILS = True` |
+| [heritage-tall-handlebar](parts/heritage-tall-handlebar/remodel.py) | Handlebar 18 cm taller on the Sovereign, chromed. The rider's hands follow it |
+
+## Folders
+
+| Folder | What is in it |
+|---|---|
+| `install.bat` | Builds and installs a bike |
+| `mods/<name>/` | A complete mod, with its own `MOD.md` |
+| `parts/<name>/` | A remodeled part: `part.json` (where it comes from in the game) and `remodel.py` (what changes in it) |
+| `tools/` | `gta.py` (commands), `mesh.py` (changes a mesh), `zft.py` and `new_mesh.py` (write new meshes and textures), `gtav.py` (reads GTA V models), `zones.py` (reads the finishes), `install.py` and `setup.py` (what `install.bat` runs) |
+| `third_party/bike-installer/` | The Bike Installer source code (GNU GPL v3), which reads the game's records and writes the shared tables |
+| `tests/` | Tests that do not need the game: `python -m unittest discover tests` |
+| `local/` | Only on your PC, outside Git: paths, name list and everything that comes out of the game |
+
+## Remodel a part
+
+1. Python 3.10 or newer, and `python -m pip install -r requirements.txt`.
+2. [vicerpf](https://github.com/0x000NULL/vicerpf) 0.8.0 or newer.
+3. Copy `config.example.json` to `local/config.json` and fill in the paths. `install.bat` also creates it.
+4. Once only, build the name list, which lets the search find parts by name (takes several minutes):
+   `vicerpf --names local/names.txt names build "<game folder>" --offline`
+
+```
+python tools/gta.py search "sovereign107*"
+python tools/gta.py extract levels.rpf/.../sovereign107_handlebars_stock_hi.zft heritage-tall-handlebar
+python tools/gta.py measure heritage-tall-handlebar
+python tools/gta.py remodel heritage-tall-handlebar
+python tools/gta.py preview heritage-tall-handlebar
+python tools/gta.py check heritage-tall-handlebar
+```
+
+`extract` brings the near, mid and far versions. `preview` makes a 3D page with before, after and both together. None of these
+commands writes to the game folder or to the mods folder.
+
+In `remodel.py`, x points right, y forward and z up, in meters. What helps:
+
+- `piece.loose_pieces()`: splits a piece into the bits that do not touch each other.
+- `piece.deform(f, which)`: moves the vertices and fixes the normals.
+- `sweep(points, old_line, new_line)`: changes the path of a tube without changing its thickness.
+- `sweep(..., cut)`: the same for tubes that meet in the middle of the part, like a hoop.
+- `smooth(x, a, b)`: smooth passage from 0 to 1.
+
+In `part.json`, `finishes` says how each zone of the model looks on the 3D page (chrome, rubber...). It is chosen by hand,
+comparing with the game, and changes nothing in the part. `zones` moves a zone of the part to the finish of another
+(`{"187": 12}` = the rails become chrome). That does change the part in the game, but only inside a mod that makes the swap, like the
+Heritage.
+
+`python tools/catalog.py` builds a page with the touring parts the Sovereign already has, each one on the bike.
+
+## Limits
+
+- `_mid` models may have a second level of detail that vicerpf does not convert. `remodel` does not reach it: see
+  `mods/harley-davidson-heritage/lods.py`.
+- `remodel` changes the shape, not the amount: vertices, triangles and materials stay the same. For a new shape in place of a part,
+  see `tools/new_mesh.py` and the saddlebags.
+- The bones do not move. `tools/grips.py` moves the rider's hands, the throttle and the levers.
+- `check` proves that the file is accepted, not how it looks in the game.

@@ -1,0 +1,43 @@
+{
+  "name": "heritage",
+  "title": "Harley Davidson Heritage",
+  "base": "sovereign107",
+  "body": "heritage-crash-bar",
+  "swap": [
+    "heritage-touring-backrest",
+    "heritage-saddlebags",
+    "heritage-saddlebag-rails",
+    "heritage-tall-handlebar"
+  ],
+  "factory_version": "610964c3",
+  "parts": {
+    "New backrest (goes in Backrest 2)": "sissybar_allbk_02",
+    "Tall handlebar (goes in Stock Handlebars)": "handlebars_stock",
+    "Rear 2": "rear_extras_tourbk_02",
+    "Windshield 1": "windshield_tourbk_01",
+    "Exhaust 2": "exhaust_tourbk_02"
+  },
+  "paint": {
+    "Plain decal": "4488c076",
+    "Clean bike (was 75% dust)": "4dbcb422",
+    "Black leather (was brown)": "bbcb332c",
+    "Black details (were dark red)": "415e8319",
+    "Neutral shade 1": "d5cb132d",
+    "Neutral shade 2": "63372268",
+    "Neutral shade 3": "ae53da7b"
+  },
+  "empty": {
+    "White drawing on the tank and fenders": "46268fee"
+  },
+  "chrome_groups": {
+    "engine and exhaust": "f975f74e",
+    "fork": "218f6c1b",
+    "handlebar and trim": "d4b7553e"
+  },
+  "tires": {
+    "Whitewall (White Wall III)": "212b397f",
+    "Tire sidewall": "476c4a2f",
+    "Tire tread": "ccdd00ee",
+    "Rim at 66% of the wheel": "e7aa82a1"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "heritage-saddlebag-rails",
+  "description": "Chromed rails around the bags of Rear 2",
+  "levels": {
+    "near": "levels.rpf/levels/americas/vehicles/vehicles_motorbikes.rpf/sovereign107_rear_extras_tourbk_02_frame_hi.zft",
+    "mid": "levels.rpf/levels/americas/vehicles/vehicles_motorbikes.rpf/sovereign107_rear_extras_tourbk_02_frame_mid.zft",
+    "far": "levels.rpf/levels/americas/vehicles/vehicles_motorbikes.rpf/sovereign107_rear_extras_tourbk_02_frame.zft"
+  },
+  "zones": {
+    "187": 12
+  }
+}
