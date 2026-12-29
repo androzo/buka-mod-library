@@ -25,7 +25,7 @@ QUADRO = {6}
 CORES = {'seat': 'Preto fosco', 'fuel_tank': 'Preto brilhante', 'mudguard_f': 'Preto brilhante', 'mudguard_r': 'Preto brilhante',
          'swingarm_mesh': 'Preto brilhante', 'chassis': 'Preto brilhante'}
 RODA = {'frente': .13 / .07, 'trás': .18 / .19}     # o vicerpf desenha a roda de outra versão da Sovereign, mais fina na frente
-CRESCE = {'frente': .025, 'trás': .0125}     # ajuste de diâmetro que moto.json põe em cada roda
+CRESCE = {'frente': 0, 'trás': 0}     # ajuste de diâmetro que moto.json põe em cada roda
 ARO = .66        # parte do raio que é aro, também de moto.json
 LATERAL = .2675  # na malha do jogo, a lateral do pneu acaba neste raio; a White Wall III pinta ela toda
 BORRACHA = ('cable', 'brake_cable', 'chain')

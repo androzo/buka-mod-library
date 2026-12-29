@@ -2,8 +2,8 @@
 
 Moto nova para o modo história, feita a partir da Sovereign 107 do jogo. A Sovereign continua existindo.
 
-**Estado:** no terceiro teste no jogo (28/12/2026) ela nasceu igual três vezes, com rodas, faixa branca, alforjes inteiros e as mãos no guidão. Sobraram
-tons marrons e um desenho branco no tanque e nos para-lamas. A correção das cores e os alforjes 10% maiores ainda não foram testados no jogo.
+**Estado:** aprovada no jogo em 28/12/2026: preta, sem desenhos, com os alforjes no tamanho certo. Com o mod Real Car Logos instalado, os emblemas viram
+"HARLEY-DAVIDSON" e "107 MILWAUKEE-EIGHT". Em 29/12 as rodas voltaram ao tamanho de fábrica, a pedido; falta ver no jogo.
 
 ## Como ela nasce
 
@@ -15,7 +15,7 @@ tons marrons e um desenho branco no tanque e nos para-lamas. A correção das co
 | Alforjes | [alforjes-heritage](../../pecas/alforjes-heritage/modelar.py): couro com duas fileiras de tachas, no lugar dos baús da Traseira 2. Malha nova, que já funciona no jogo. O refletor sai preto: ainda não se sabe qual código dá vermelho |
 | Ferros dos baús | [ferros-dos-baus-heritage](../../pecas/ferros-dos-baus-heritage/modelar.py): escondidos dentro dos alforjes. `COM_FERROS = True` traz de volta, cromados |
 | Guidão | [guidao-alto-heritage](../../pecas/guidao-alto-heritage/modelar.py), 18 cm mais alto, cromado. Os retrovisores e os cabos, que ficam no modelo da moto, sobem junto |
-| Pneus | Faixa branca do jogo (White Wall III), com a lateral e a banda da versão da Sovereign que já sai com ela. Aro em 66% da roda (era 75%), o que deixa a lateral e a faixa mais largas. Roda 2,5 cm maior na frente e 1,25 cm atrás |
+| Pneus | Faixa branca do jogo (White Wall III), com a lateral e a banda da versão da Sovereign que já sai com ela. Aro em 66% da roda (era 75%), o que deixa a lateral e a faixa mais largas. Rodas no tamanho de fábrica |
 | Pintura | Preta, com as três cores de uma versão de fábrica da Sovereign, sem adesivos, com couro e detalhes pretos. Nasce limpa: a versão de fábrica usada vinha com 75% de poeira, que deixava tudo marrom |
 | Motor, escape, garfo, guidão e frisos | Cromo do jogo, onde a peça tem essa opção |
 
@@ -49,7 +49,7 @@ fora deste repositório: o caminho dele vai em `instalador`, no `local/config.js
 - **Largura dos pneus:** a roda não fica no modelo da moto. O jogo dá a largura, com ajustes de peça ([Wheel Width (Front)] e (Rear)).
   O vicerpf desenha a da primeira versão de fábrica, que tem -6 cm na frente (7,7 cm de pneu). A Heritage não leva esse ajuste, então a
   conta dá uns 14 cm na frente e 20 atrás. É dedução, a confirmar no jogo.
-- **Tamanho dos pneus:** mais que 2,5 cm na frente entra no para-lama, e mais que 1,25 cm atrás entra na carenagem. As contas supõem que o
+- **Tamanho dos pneus:** ela já teve rodas 2,5 cm maiores na frente (`a9e12a19`) e 1,25 cm atrás (`0089a21f`), e ficaram grandes demais. Mais que 2,5 cm na frente entra no para-lama, e mais que 1,25 cm atrás entra na carenagem. As contas supõem que o
   ajuste do jogo é em metros de diâmetro. No jogo as rodas aparecem, com a faixa larga.
 - **Largura da faixa:** a White Wall III é a mais larga das três do jogo e, pela textura, pinta a lateral toda. No 3D ela é desenhada assim.
 - **Três partes não têm cromo no jogo:** duas do motor e um friso. Ficam no acabamento de fábrica.
