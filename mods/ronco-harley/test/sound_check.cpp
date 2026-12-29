@@ -207,7 +207,7 @@ int main(int argc, char** argv) {
                 if (rules.stops()) pops.stop();
                 pops.burst(play, want.gap);
             }
-            const float engine = player.next(r2, l2) * (0.80f + 0.35f * l2), bang = pops.next() * 1.4f;
+            const float engine = player.next(r2, l2) * (0.80f + 0.35f * l2), bang = pops.next() * ronco::POP_LEVEL;
             if (t > 12 && t < 12.5f) { loudest = std::max(loudest, std::fabs(bang)); usual = std::max(usual, std::fabs(engine)); }
             popRide.push_back(engine + bang);
         }
@@ -227,6 +227,23 @@ int main(int argc, char** argv) {
             if (i > 600 && play) wobble++;
         }
         check(wobble == 0, "pops with a wavering throttle that never closes", static_cast<float>(wobble));
+        // let go once after pulling: heard with a half-open trigger, with a control that misses frames and with an unknown one
+        for (int kind = 0; kind < 3; kind++) {
+            ronco::Gearbox b4;
+            ronco::Throttle hand;
+            ronco::PopRules r6;
+            float v3 = 8;
+            int at = 0, bursts = 0;
+            for (int i = 0; i < 900; i++) {
+                const bool gas = i < 600;
+                v3 = std::max(0.0f, v3 + (gas ? 0.05f : -0.03f));
+                const float pedal = !gas || kind == 2 ? 0.0f : kind == 0 ? 0.45f : i % 10 ? 1.0f : 0.0f;
+                const float t3 = hand.step(0.016f, v3, pedal), r7 = b4.step(0.016f, v3, t3);
+                if (r6.step(0.016f, t3, r7, b4.shifts(), b4.gearNow(), b4.shiftRpm(), want) == want.lift) { bursts++; at = i - 600; }
+            }
+            static const char* const WHO[] = {"let go of a half-open trigger: pops", "let go, controls that miss frames: pops", "let go, unknown controls: pops"};
+            check(bursts == 1 && at >= 0 && at < 60, WHO[kind], static_cast<float>(bursts));
+        }
         // opened again at any speed and after any pause, a gear going down at that moment or not: always stopped
         int missed = 0, tries = 0, early = 0;
         ronco::PopChoice many;

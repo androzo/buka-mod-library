@@ -9,6 +9,8 @@
 
 namespace ronco {
 
+const float POP_LEVEL = 2.2f;  // of the pops over the engine, at 100 %
+
 struct PopChoice {
     int up = 1;       // pops when a gear goes up
     int down = 2;     // ... when one goes down
@@ -23,7 +25,7 @@ public:
     // Asked after step(): the throttle is open again, so what is left isn't played.
     bool stops() const { return stopping; }
 
-    // PEDAL 0 to 1: what the player asks for. SHIFTS and GEAR are the gearbox's, RPM the higher of before and after.
+    // PEDAL 0 to 1: Throttle's, without the frames the controls miss. SHIFTS and GEAR are the gearbox's, RPM the higher of before and after.
     int step(float dt, float pedal, float rpm, int shifts, int gear, float shiftRpm, const PopChoice& want) {
         int play = 0;
         stopping = false;
@@ -32,13 +34,13 @@ public:
         const bool up = gear > lastGear;
         lastShifts = shifts;
         lastGear = gear;
-        if (pedal > 0.5f) {
+        if (pedal > 0.3f) {
             open += dt;
             top = std::max(top * (1 - std::min(1.0f, dt * 2)), rpm);
             stopping = lifting;
             lifting = false;
         } else if (pedal < 0.1f) {
-            if (open > 0.3f && std::max(top, rpm) >= static_cast<float>(want.least)) {
+            if (open > 0.45f && std::max(top, rpm) >= static_cast<float>(want.least)) {
                 play = want.lift;
                 lifting = play > 0;
             }

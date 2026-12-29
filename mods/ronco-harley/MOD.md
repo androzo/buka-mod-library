@@ -8,7 +8,7 @@
 | **O que muda no jogo** | 19 números na memória, no som reserva de moto, devolvidos ao desligar. Nenhum arquivo do jogo muda |
 | **Arquivo que instala** | `RoncoHarley.asi`, na pasta de mods |
 | **Como remover** | Apague esse arquivo |
-| **Versão** | 1.2 |
+| **Versão** | 1.3 |
 
 ## Como funciona
 
@@ -18,8 +18,10 @@ o motor (buzina, freios, rodas) e toca o ronco por cima.
 
 - Desde a 1.1 o mod pergunta ao próprio jogo onde está a tabela de som. A 1.0 a procurava na memória, o que podia levar meio minuto,
   e a moto criada nesse tempo ficava com o motor original. A procura continua como reserva.
-- Desde a 1.2 a partida tem motor de arranque e toca assim que você senta, sem esperar o jogo. Se a moto sair andando, o
-  arranque termina antes de o ronco entrar. Moto deixada ligada não dá partida de novo.
+- Desde a 1.2 a partida tem motor de arranque. Desde a 1.3 ela toca só quando o jogo diz que o motor ligou, e uma vez por
+  partida. Se a moto sair andando, o arranque termina antes de o ronco entrar. Moto deixada ligada não dá partida de novo.
+- Desde a 1.3 os pops são mais altos e saem também com o gatilho pela metade ou com um controle que o mod não lê. O
+  "Contador de pops" do menu mostra quantos tocaram e quanto o mod lê do acelerador.
 - Desde a 1.2 o acelerador segurado não mistura voltas gravadas com ele solto, o que soava como acelerar e parar.
 - A Sovereign 107 e as outras motos do jogo ficam como são.
 - Outra moto nova de mod, sem som próprio, também fica sem motor enquanto este mod está ligado.
@@ -50,8 +52,8 @@ Precisa do kit ModDev ao lado do repositório, do Visual Studio 2022 com C++, do
 
 | Etapa | Resultado | Data |
 |---|---|---|
-| Compila e passa nos testes | 1.2: som 39 de 39, silenciador 27 de 27, simulador sem falhas | 2026-12-29 |
+| Compila e passa nos testes | 1.3: som 42 de 42, silenciador 27 de 27, simulador sem falhas | 2026-12-29 |
 | Revisão do código por outra pessoa | não feita | |
-| Teste no jogo | 1.0: o ronco toca, mas às vezes o motor original continua; depois deu certo. Faltava o arranque, e o acelerador segurado soava como acelerar e parar. 1.1 e 1.2: não testadas | 2026-12-29 |
+| Teste no jogo | 1.0: o ronco toca, mas às vezes o motor original continua; depois deu certo. Faltava o arranque, e o acelerador segurado soava como acelerar e parar. 1.2: aceleração ótima; a ignição tocava ao sentar e de novo ao ligar, e os pops pararam. 1.3: não testada | 2026-12-29 |
 
 A ligação entre o nome da moto e o som reserva foi lida no executável do jogo (1.0.2.1), não ouvida no jogo ainda.

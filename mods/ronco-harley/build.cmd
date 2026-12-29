@@ -58,11 +58,11 @@ set SIM_ENGINE=later
 %MOTO% %DRIVE% %HER% --result GET_ENTITY_SPEED=0 --ticks 200 --expect "original engine: silenced" --expect "engine running" --expect "] starter" --expect-not "crie a moto de novo" || exit /b 1
 set SIM_RIDE=
 set SIM_ENGINE=
-echo --- the starter too when the engine runs already as the player sits down, or before the game starts it
+echo --- the starter too when the engine runs already as the player sits down, and none while it is off
 set SIM_RIDE=after
 %MOTO% %DRIVE% %HER% --result GET_ENTITY_SPEED=0 --ticks 200 --expect "engine running" --expect "] starter" --expect-not "no starter" || exit /b 1
 set SIM_ENGINE=off
-%MOTO% %DRIVE% %HER% --result GET_ENTITY_SPEED=0 --ticks 200 --expect "] starter" --expect-not "engine running" || exit /b 1
+%MOTO% %DRIVE% %HER% --result GET_ENTITY_SPEED=0 --ticks 200 --expect "at the handlebars" --expect "original engine: silenced" --expect-not "] starter" --expect-not "engine running" || exit /b 1
 set SIM_ENGINE=
 echo --- but not on a bike left running, nor on one already moving
 set SIM_RIDE=twice

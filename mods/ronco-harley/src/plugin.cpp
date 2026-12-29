@@ -19,7 +19,7 @@
 
 #define MOD_ID "buka.ronco-harley"  // never changes: Kerosene saves the settings under this name
 #define MOD_NAME "Ronco Harley"
-#define MOD_VERSION "1.2"
+#define MOD_VERSION "1.3"
 #define TAG "[RoncoHarley] "
 
 struct Model {
@@ -80,8 +80,9 @@ static bool g_engineStood;                   // it was seen stopped with the pla
 static bool g_engineAssumed;                 // it moves but the game says no: taken as running until the player gets off
 static ULONGLONG g_engineMoving;
 static bool g_mounted;                       // the player has just taken the handlebars
-static ULONGLONG g_ignition;                 // when the starter was last played on this ride
-static const ULONGLONG IGNITION_MS = 3000;   // the ronco goes on this long without the game's engine, for it to start
+static bool g_ignition;                      // the starter was played on this ride
+static ULONGLONG g_stoodSince;               // when the engine was last seen to stop
+static float g_heardThrottle;                // for the menu
 static Vehicle g_left;                       // the last bike ridden, and whether its engine has been running ever since
 static bool g_leftRunning;
 static Vehicle g_told;                       // the bike the player was told to make again, since the ronco was switched on
@@ -133,7 +134,8 @@ static Vehicle roncoBike() {
         g_riddenSounds = isOurs(now);
         g_driving = false;
         g_engineRuns = g_engineSeen = g_engineAssumed = g_engineStood = false;
-        g_engineMoving = g_ignition = 0;
+        g_engineMoving = 0;
+        g_ignition = false;
         g_mounted = false;
     }
     if (!g_riddenSounds) return Vehicle{};
@@ -177,8 +179,7 @@ static bool isIn(const std::vector<Vehicle>& list, Vehicle vehicle) {
 // Whether this bike was made without the game's engine sound.
 static bool isSilent(Vehicle bike) { return g_silenced ? !isIn(g_loud, bike) : isIn(g_silent, bike); }
 
-// Whether the bike's engine should be heard: it runs, or its starter is being played. In case the native means something
-// else, a moving bike counts as running too: at once if it never said yes, else after 2 seconds.
+// Whether the bike's engine should be heard: it runs. In case the native means something else, a moving bike counts as running too: at once if it never said yes, else after 2 seconds.
 static bool engineRuns(Vehicle bike, float speed) {
     const bool runs = gameSaysRunning(bike);
     g_engineSeen = g_engineSeen || runs;
@@ -187,22 +188,25 @@ static bool engineRuns(Vehicle bike, float speed) {
     if (g_engineMoving && (!g_engineSeen || GetTickCount64() - g_engineMoving > 2000)) g_engineAssumed = true;
     const bool now = runs || g_engineAssumed;
     if (now != g_engineRuns) logLine(runs ? TAG "engine running" : now ? TAG "engine taken as running" : TAG "engine stopped");
-    // The game's starter goes silent with its engine: the recording's takes its place. It starts as the player sits down,
-    // for the bike not to move off before it ends, unless the engine was left running; or when a stopped engine starts.
+    // The game's starter goes silent with its engine: the recording's takes its place, only once the game says the engine
+    // has started. The first start of a ride counts at once; a later one if it stood a moment, for one missed answer not to.
+    // One already running as the player sits down gets it too, unless it was left running or moves.
     const ULONGLONG time = GetTickCount64();
     const bool leftOn = g_mounted && runs && g_leftRunning && g_left == bike;
     if (leftOn) logLine(TAG "no starter: the engine was left running");
-    if (((g_mounted && !leftOn && speed < 3) || (runs && g_engineStood && time - g_ignition > IGNITION_MS)) && isSilent(bike)) {
+    const bool started = g_engineStood ? !g_ignition || time - g_stoodSince > 250 : g_mounted && !leftOn && speed < 3;
+    if (runs && started && isSilent(bike)) {
         g_speaker.start();
-        g_ignition = time;
+        g_ignition = true;
         logLine(TAG "starter");
     }
     g_mounted = false;
     g_left = bike;
     g_leftRunning = runs;
+    if (!now && !g_engineStood) g_stoodSince = time;
     g_engineStood = !now;
     g_engineRuns = now;
-    return now || (g_ignition && time - g_ignition < IGNITION_MS);
+    return now;
 }
 
 // The flame: one of the game's own exhaust effects on the bike's exhaust bones, so it points where the pipe does.
@@ -283,13 +287,13 @@ static void updateRonco() {
     VhPad pad{};
     if (getPadState(&pad)) pedal = static_cast<float>(pad.rightTrigger) / 255.0f;
     if (front && (GetAsyncKeyState('W') & 0x8000)) pedal = 1;
-    if (!g_engineRuns) pedal = 0;  // still starting
     const float throttle = g_throttle.step(dt, speed, pedal);
+    g_heardThrottle = throttle;
     const float rpm = g_gearbox.step(dt, speed, throttle);
     g_speaker.set(rpm, g_gearbox.load(throttle), front ? static_cast<float>(g_roncoVolume) / 100.0f : 0.0f, BASS_DB[g_roncoBass]);
 
-    const int play = g_popRules.step(dt, pedal, rpm, g_gearbox.shifts(), g_gearbox.gearNow(), g_gearbox.shiftRpm(), g_pops);
-    const float level = 1.4f * static_cast<float>(g_popVolume) / 100.0f;
+    const int play = g_popRules.step(dt, throttle, rpm, g_gearbox.shifts(), g_gearbox.gearNow(), g_gearbox.shiftRpm(), g_pops);
+    const float level = ronco::POP_LEVEL * static_cast<float>(g_popVolume) / 100.0f;
     if (g_popTest) {
         g_speaker.pop(4, g_pops.gap, level);
         logLine(g_speaker.hasPops() ? TAG "pops: test" : TAG "pops: none in this mod");
@@ -377,6 +381,11 @@ static void KEROSENE_CALL soundOfBike(void*, char* out, uint32_t cap) {
     const bool silent = isSilent(bike);
     snprintf(out, cap, "%s%s", silent ? "mudo" : "toca", silent == g_silenced ? "" : " (crie outra moto)");
 }
+// So the player can see whether the throttle is read and pops are played.
+static void KEROSENE_CALL popsOfRide(void*, char* out, uint32_t cap) {
+    if (!g_engineRuns || !g_ridden.valid()) snprintf(out, cap, "suba na moto e ligue");
+    else snprintf(out, cap, "%u tocados, acelerador %d%%", g_speaker.popsPlayed(), static_cast<int>(g_heardThrottle * 100 + 0.5f));
+}
 static void KEROSENE_CALL onMute(void*, int32_t v) { g_muteOn = v != 0; }
 static void KEROSENE_CALL onPops(void*, int32_t v) {
     g_popsOn = v != 0;
@@ -451,6 +460,7 @@ KEROSENE_EXPORT int32_t KEROSENE_CALL kerosene_addon_init(const KeroseneApiV1* a
                                             const_cast<PopRow*>(&r)), 1);
     api->item_set_saved(c, api->add_toggle(c, page, "Fogo nos pops", "Uma chama no escapamento a cada estouro.", 1, onFlames, nullptr), 1);
     api->item_set_saved(c, api->add_list(c, page, "Tipo de fogo", "Os dois são efeitos do próprio jogo.", FLAME_NAMES, 2, 0, onFlameKind, nullptr), 1);
+    api->add_info(c, page, "Contador de pops", "Quantos já tocaram e quanto o mod lê do acelerador.", popsOfRide, nullptr);
     api->add_action(c, page, "Testar pops", "Toca quatro estouros. Suba na moto e ligue o motor antes.", onPopTest, nullptr);
 
     api->subscribe(c, KEROSENE_EVENT_EFFECTS_OFF, onEffectsOff, nullptr);
