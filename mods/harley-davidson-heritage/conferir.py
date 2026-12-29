@@ -54,6 +54,11 @@ def main():
     print('índice da pilotagem com o nome novo:', bool(no_lugar))
     if not no_lugar:
         ruins.append('o índice do handlinginfo não tem o nome novo no lugar certo')
+    ficha = Pso((teste / 'carloader' / 'new' / novo / 'vehicleinfo.zmt').read_bytes())
+    texto = mt.nome_por_extenso(ficha, *next(x for x in ficha.objects() if ficha.blocks[x[0]][0] == mt.CARRO))[2]
+    print('nome por extenso:', texto)
+    if texto != novo:
+        ruins.append('a ficha da moto ainda diz %s' % texto)
     f = mt.Fichas(depois, comum)
     versoes = [x for x in meus if depois.blocks[x[0]][0] == mt.VERSAO]
     listas = [mt.lista(depois, *x)[0] for x in versoes]

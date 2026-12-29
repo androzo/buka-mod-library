@@ -127,6 +127,14 @@ def renomear_no_indice(p, velho, novo):
     d[g * GRUPO + 16 + 32 * i:g * GRUPO + 48 + 32 * i] = linha
 
 
+def nome_por_extenso(p, b, o):
+    """(bloco, começo, texto) do nome escrito na ficha da moto."""
+    q = p.get(b, o + 8, 8)
+    i, k = (q & 0xfffff) - 1, q >> 20
+    d = p.blocks[i][1]
+    return i, k, bytes(d[k:d.index(0, k)]).decode()
+
+
 def arrumar(d, velho, novo):
     """O modelo em blocos inteiros de 64 KB, como o carregador entrega ao jogo, e com o nome novo por dentro."""
     v, g = (x & ~15 for x in struct.unpack_from('<2I', d, 8))
@@ -249,6 +257,10 @@ def main():
     renomear_no_indice(reg['handlinginfo'], joaat(base), joaat(novo))
     b, o = next(x for x in info.objects() if info.blocks[x[0]][0] == CARRO)
     info.put(b, o + SOM, 4, joaat(base))
+    i, k, texto = nome_por_extenso(info, b, o)
+    if texto != base or len(novo) > len(base):
+        sys.exit('a ficha da moto tem outro nome por extenso: %s' % texto)
+    info.blocks[i][1][k:k + len(base)] = novo.encode().ljust(len(base), b'\0')
 
     fora = gta.LOCAL / 'motos' / novo
     solto = fora / 'solto'
