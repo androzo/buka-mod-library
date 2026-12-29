@@ -24,7 +24,9 @@ QUADRO = {6}
 CORES = {'seat': 'Preto fosco', 'fuel_tank': 'Preto brilhante', 'mudguard_f': 'Preto brilhante', 'mudguard_r': 'Preto brilhante',
          'swingarm_mesh': 'Preto brilhante', 'chassis': 'Preto brilhante'}
 RODA = {'frente': .13 / .07, 'trás': .18 / .19}     # o vicerpf desenha a roda de outra versão da Sovereign, mais fina na frente
-FAIXA = .248, .285     # raio da faixa branca, em metros
+CRESCE = {'frente': .025, 'trás': .0125}     # ajuste de diâmetro que moto.json põe em cada roda
+ARO = .66        # parte do raio que é aro, também de moto.json
+LATERAL = .2675  # na malha do jogo, a lateral do pneu acaba neste raio; a White Wall III pinta ela toda
 BORRACHA = ('cable', 'brake_cable', 'chain')
 
 
@@ -71,8 +73,11 @@ def main():
             codigos['roda %s' % p.pontos.mean(0).round(1)].update(cod.tolist())
             q = p.pontos[:, 1:]     # rodas: não têm osso próprio no modelo
             raio = np.linalg.norm(q - (q.min(0) + q.max(0)) / 2, axis=1)
-            r, eixo = raio[p.triangulos], p.pontos * [RODA['frente' if p.pontos[:, 1].mean() > 0 else 'trás'], 1, 1]
-            branco = (r.min(1) > FAIXA[0]) & (r.max(1) < FAIXA[1])
+            onde_fica = 'frente' if p.pontos[:, 1].mean() > 0 else 'trás'
+            r, fora, meio = raio[p.triangulos], .32 + CRESCE[onde_fica] / 2, (q.min(0) + q.max(0)) / 2
+            novo = raio * ARO * fora / .242 if raio.max() < .25 else np.interp(raio, [.238, .32], [.238 / .242 * ARO * fora, fora])
+            eixo = np.column_stack([p.pontos[:, 0] * RODA[onde_fica], meio + (q - meio) * (novo / np.maximum(raio, 1e-6))[:, None]])
+            branco = r.max(1) < LATERAL
             pneu = np.full(len(r), raio.max() > .25)
             for m, k in (('Faixa branca', pneu & branco), ('Borracha', pneu & ~branco), ('Cromo', ~pneu)):
                 if k.any():

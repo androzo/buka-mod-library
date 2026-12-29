@@ -13,7 +13,7 @@ Moto nova para o modo história, feita a partir da Sovereign 107 do jogo. A Sove
 | Traseira 2, Para-brisa 1, Escape 2 | Peças do jogo. O vidro de fábrica sai do modelo da moto, para não ficarem dois |
 | Ferros dos baús | [ferros-dos-baus-heritage](../../pecas/ferros-dos-baus-heritage/modelar.py): os da Traseira 2, passados para o cromo |
 | Guidão | [guidao-alto-heritage](../../pecas/guidao-alto-heritage/modelar.py), 18 cm mais alto, cromado. Os retrovisores e os cabos, que ficam no modelo da moto, sobem junto |
-| Pneus | Faixa branca do jogo (White Wall III), com a lateral e a banda da versão da Sovereign que já sai com ela |
+| Pneus | Faixa branca do jogo (White Wall III), com a lateral e a banda da versão da Sovereign que já sai com ela. Aro em 66% da roda (era 75%), o que deixa a lateral e a faixa mais largas. Roda 2,5 cm maior na frente e 1,25 cm atrás |
 | Pintura | Preta, a mesma de uma versão de fábrica da Sovereign |
 | Motor, escape, garfo, guidão e frisos | Cromo do jogo, onde a peça tem essa opção |
 
@@ -40,6 +40,9 @@ fora deste repositório: o caminho dele vai em `instalador`, no `local/config.js
 - **Largura dos pneus:** a roda não fica no modelo da moto. O jogo dá a largura, com ajustes de peça ([Wheel Width (Front)] e (Rear)).
   O vicerpf desenha a da primeira versão de fábrica, que tem -6 cm na frente (7,7 cm de pneu). A Heritage não leva esse ajuste, então a
   conta dá uns 14 cm na frente e 20 atrás. É dedução, a confirmar no jogo.
+- **Tamanho dos pneus:** mais que 2,5 cm na frente entra no para-lama, e mais que 1,25 cm atrás entra na carenagem. As contas supõem que o
+  ajuste do jogo é em metros de diâmetro. A Sovereign não usa esses ajustes de roda nem este aro de fábrica, então falta ver no jogo se a moto aceita.
+- **Largura da faixa:** a White Wall III é a mais larga das três do jogo e, pela textura, pinta a lateral toda. No 3D ela é desenhada assim.
 - **Três partes não têm cromo no jogo:** duas do motor e um friso. Ficam no acabamento de fábrica.
 - **O cromo do mata-cachorro e dos ferros dos baús** vem de passar os dois da zona 187 para a 12, que é a dos frisos de cromo do
   tanque e dos para-lamas. A ligação entre zona e acabamento foi vista à mão, não lida no arquivo.
