@@ -7,6 +7,8 @@ import numpy as np
 
 COURO, METAL, BRILHO = 9, 31, {1: 108, -1: 107}      # o preto brilhante é a tinta da moto, que tem um código por lado
 DENTRO, FORA = .190, .398       # x da parede do lado da roda e da face de fora
+TAMANHO = .9          # em relação ao desenho tirado da foto
+PRESO = np.array([DENTRO, -.743, .240])       # o ponto que não sai do lugar: a parede de dentro, o meio e o alto
 Y = lambda a: -1.055 + (np.asarray(a, float) - 72) * .00208
 Z = lambda b: .240 - (np.asarray(b, float) - 370) * .00226
 
@@ -266,5 +268,6 @@ def nova(nivel):
     fora = []
     for lado in (1, -1):
         for P, N, T, z in partes:
+            P = PRESO + (P - PRESO) * TAMANHO
             fora.append((P * [lado, 1, 1], N * [lado, 1, 1], T[:, ::lado], BRILHO[lado] if z == 'brilho' else z))
     return fora
