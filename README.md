@@ -95,3 +95,11 @@ Heritage.
   see `tools/new_mesh.py` and the saddlebags.
 - The bones do not move. `tools/grips.py` moves the rider's hands, the throttle and the levers.
 - `check` proves that the file is accepted, not how it looks in the game.
+
+## License
+
+The code here is free software under the [GNU GPL v3](LICENSE), like the Bike Installer it uses. You may share and change it under the same
+license, without any warranty.
+
+This is a fan project, not made or endorsed by Rockstar Games, Take-Two or Harley-Davidson. The photos are screenshots of the game, and
+the game, its files and the names and logos belong to their owners. The license does not cover them, nor models made by other people.
