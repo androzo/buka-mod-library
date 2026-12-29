@@ -2,7 +2,7 @@
 
 Moto nova para o GTA VI (modo história), separada das do jogo. Nome para chamar: `stglide`.
 
-**Estado:** instalada no VODKA em 28/12/2026 com `instalar.py`. No segundo teste apareceu inteira e andou, mas preta demais, com o velocímetro sem números e a tela do painel apagada. A versão que corrige isso foi instalada às 22:17 do mesmo dia. No terceiro teste o usuário aprovou o visual por fora; falta ver o painel (velocímetro e tela) em primeira pessoa.
+**Estado:** instalada no VODKA em 28/12/2026 com `instalar.py`. No segundo teste apareceu inteira e andou, mas preta demais, com o velocímetro sem números e a tela do painel apagada. A versão que corrige isso foi instalada às 22:17 do mesmo dia. No terceiro teste o usuário aprovou o visual por fora, mas com sol baixo a carenagem apareceu quadriculada, um brilho por triângulo. A versão com a chapa arredondada (`alisar.py`) foi instalada em 29/12/2026 e melhorou muito, segundo o usuário. O painel saiu com as texturas esticadas porque os canais de vértice não começavam em múltiplos de 4 bytes; a versão que corrige isso e arredonda também a frente foi instalada no mesmo dia e espera o teste; falta ver o painel (velocímetro e tela) em primeira pessoa.
 
 ## De onde vem
 
@@ -17,6 +17,7 @@ O `_hi.yft` e o `.ytd` da moto ficam em `local/origem/street-glide/`. No `local/
 ```
 python mods/street-glide/preparar.py
 blender --background --factory-startup --python mods/street-glide/reduzir.py -- local/motos/stglide/partes.npz local/motos/stglide/niveis.npz 75000 22000 9000
+python mods/street-glide/alisar.py
 python mods/street-glide/montar.py
 python mods/street-glide/conferir.py
 python mods/street-glide/ver.py

@@ -36,7 +36,7 @@ def main():
     r = Shelf(dict(game=c['jogo'], vicerpf=c['vicerpf']), gta.LOCAL / 'cache').add(fora / (nome + '.bikepack'), teste, None)
     ver(r['all'] == [nome], 'o instalador aceita o pacote e grava as tabelas')
     pasta = Path(r['folder'])
-    niveis = np.load(fora / 'niveis.npz')
+    niveis = np.load(fora / 'lisos.npz')
     lugares = json.loads((fora / 'lugares.json').read_text())
     from montar import imagens
     originais = imagens(moto)
@@ -50,10 +50,11 @@ def main():
         ver(b'vcpdbike' not in raw, quem + ': sem o nome do molde')
         for l in range(len(alvos)):
             pior = raio = 0
-            contas = True
+            contas = reto = True
             pontos, ossos = [], set()
             for s in m.levels[l]:
                 p, t = m.points_of(s), m.tris_of(s)
+                reto &= not any(s.w[k] and s.off[k] % 4 for k in range(52))
                 if np.ptp(p, axis=0).max() < .001:
                     continue
                 n = zft.ler_normais(m.raw_channel(s, 4).copy().view('<u4')[:, 0])
@@ -82,6 +83,7 @@ def main():
             ver(not any(s.family in (0x4aa38282, 0x476ac73a) and not {m.bone[k] for k in np.unique(m.bones_of(s))} <= {'wheel_lf', 'wheel_lr'} and np.ptp(m.points_of(s), axis=0).max() > .001 for s in m.levels[l]), '%s nível %d: nada depende das tintas do jogo' % (quem, l))
             ver(pior < .05, '%s nível %d: faces viradas para fora (pior parte %.1f%% ao contrário)' % (quem, l, 100 * pior))
             ver(contas, '%s nível %d: as duas contagens de triângulos iguais' % (quem, l))
+            ver(reto, '%s nível %d: canais de vértice em múltiplos de 4 bytes' % (quem, l))
             ver(raio <= 0, '%s nível %d: grupos dentro das esferas' % (quem, l))
             ver(not any('siren' in o for o in ossos), '%s nível %d: nada nas luzes de sirene' % (quem, l))
             numero += 1

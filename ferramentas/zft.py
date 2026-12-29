@@ -336,7 +336,7 @@ class Molde:
         for k in range(52):
             if not s.w[k]:
                 continue
-            corpo += bytes(len(corpo) % 2)
+            corpo += bytes(-len(corpo) % 4)       # fora de múltiplo de 4 o jogo lê o canal deslocado e a textura sai esticada
             o = len(corpo)
             corpo += c[k].tobytes()
             struct.pack_into('<I', self.v, s.decl + 4 * k, o)

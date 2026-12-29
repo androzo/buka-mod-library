@@ -2,6 +2,7 @@
 
   python mods/street-glide/preparar.py
   blender --background --factory-startup --python mods/street-glide/reduzir.py -- local/motos/stglide/partes.npz local/motos/stglide/niveis.npz 75000 22000 9000
+  python mods/street-glide/alisar.py
   python mods/street-glide/montar.py
 
 Escreve local/motos/stglide/stglide.bikepack. Nada é escrito na pasta do jogo nem na de mods.
@@ -26,7 +27,7 @@ VERSAO, PECA, CARRO, SOM = 0x51019114, 0x0caef606, 0xe59aa857, 176
 # acabamento -> (cor de 0 a 255, aspereza, metal); cor None = textura da própria moto
 # e o material do molde (no _hi). Os pretos seguem o da VCPD, que ficou bom no jogo: 39 de 255, aspereza 0,30
 ACABAMENTOS = {
-    'tinta': ((38, 38, 40), .16, 0, 23),       # as tintas do jogo não pegam em moto nova: a carenagem saiu branca
+    'tinta': ((38, 38, 40), .22, 0, 23),       # as tintas do jogo não pegam em moto nova: a carenagem saiu branca
     'aluminio': ((176, 177, 180), .30, 1, 24), 'preto': ((40, 40, 41), .32, 0, 39), 'motor': ((62, 62, 64), .46, 0, 17),
     'plastico': ((56, 56, 57), .60, 0, 18), 'borracha': ((46, 46, 47), .85, 0, 32), 'branco': ((232, 232, 230), .40, 0, 43),
     'espelho': ((225, 227, 230), .04, 1, 52), 'ambar': ((230, 125, 12), .20, 0, 47), 'vermelho': ((150, 8, 8), .20, 0, 49),
@@ -256,7 +257,7 @@ def main():
     sys.path.insert(0, c['instalador'])
     from lists import loose
     fora = gta.LOCAL / 'motos' / moto['nome']
-    niveis, lugares = np.load(fora / 'niveis.npz'), json.loads((fora / 'lugares.json').read_text())
+    niveis, lugares = np.load(fora / 'lisos.npz'), json.loads((fora / 'lugares.json').read_text())
     imagem = imagens(moto)
     z = zipfile.ZipFile(c['molde_vcpd'])
     reg, j, n = fichas(z, moto, c)
