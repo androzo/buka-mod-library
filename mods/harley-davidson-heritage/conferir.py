@@ -84,7 +84,9 @@ def main():
         todas = all(v[0][0] != mt.NADA for v in (e.get(f.espaco(joaat('%s_%08x' % (novo, joaat(base + '_' + x)))), [(mt.NADA, 0)]) for x in moto['pecas'].values()))
         cheias = all(e.get(s, [(mt.NADA, 0)])[0][0] != mt.NADA for s in (mt.RODA, *mt.PINTURA))
         cima_ok = {*cima} == {depois.name(*x) for x in de_cima} and len(meus_) <= mt.CABEM
-        soltas += {k} != kit or not cima_ok or not certo or not todas or not cheias or set(cores) != {mt.PRETO}
+        vazias = all(e.get(int(x, 16)) == [(mt.NADA, 100)] for x in moto['vazios'].values())
+        fixas = all(any(v[0][0] == int(x, 16) for v in e.values()) for x in moto['pintura'].values())
+        soltas += not vazias or not fixas or {k} != kit or not cima_ok or not certo or not todas or not cheias or set(cores) != {mt.PRETO}
     print('regras de sorteio: %d, %d fora do combinado; cada uma com %d espaços, %d deles nas %d de cima' % (len(minhas), soltas, len(e), len(e) - len(meus_), len(de_cima)))
     if soltas or len(minhas) != len(mt.regras(Pso(jogo.records(base)['vehicleinfo']))):
         ruins.append('as regras de sorteio não dão sempre as nossas peças')

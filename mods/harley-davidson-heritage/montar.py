@@ -67,7 +67,7 @@ def lista(p, b, o):
     return [p.get(tb, to + 4 * i, 4) for i in range(n)], tb
 
 
-def montar_lista(f, atual, pecas, grupos):
+def montar_lista(f, atual, pecas, grupos, vazios=()):
     """As peças com que a moto nasce: as de fábrica, com as escolhidas no lugar e o cromo onde ele existe."""
     por = {}
     for x in atual:
@@ -76,6 +76,8 @@ def montar_lista(f, atual, pecas, grupos):
         if x not in f.pecas:
             sys.exit('a peça %08x não existe na base' % x)
         por[f.espaco(x)] = x
+    for e in vazios:
+        por.pop(e, None)
     opcoes = {}
     for n in sorted(f.pecas):
         opcoes.setdefault(f.espaco(n), []).append(n)
@@ -136,7 +138,7 @@ def arvore(f, n, feitas=()):
     return {**r, **meus}
 
 
-def fixar_regras(p, f, itens, primeiras, kit, listas, nomes):
+def fixar_regras(p, f, itens, primeiras, kit, listas, nomes, vazios=()):
     """Faz toda regra de sorteio dar as nossas peças. O jogo só usa as regras: a lista da versão ele ignora.
 
     Entram os espaços que as regras de fábrica sorteiam, as peças escolhidas e as que poucas versões têm. As outras são as
@@ -158,7 +160,7 @@ def fixar_regras(p, f, itens, primeiras, kit, listas, nomes):
             if n:
                 tipos[k] = p.blocks[tb][0]
     raras = [e for e, x in nossos.items() if sum(x in l for l in listas) < len(listas) / 3]
-    espacos = list(dict.fromkeys([*map(f.espaco, primeiras), *PINTURA, RODA, *(e for e, q in sorteados.items() if NADA in q or e in nossos), *raras]))
+    espacos = list(dict.fromkeys([*map(f.espaco, primeiras), *vazios, *PINTURA, RODA, *(e for e, q in sorteados.items() if NADA in q or e in nossos), *raras]))
     if len(espacos) > ARVORE:
         sys.exit('são %d espaços, e a maior regra do jogo tem %d' % (len(espacos), ARVORE))
 
@@ -331,7 +333,8 @@ def main():
     b, o = next(x for x in versoes if info.name(*x) == int(moto['versao_de_fabrica'], 16))
     atual, bloco = lista(info, b, o)
     pecas = [joaat(base + '_' + x) for x in moto['pecas'].values()] + [int(x, 16) for k in ('pneus', 'pintura') for x in moto[k].values()]
-    itens, n, faltam = montar_lista(f, atual, pecas, {int(x, 16) for x in moto['cromar'].values()})
+    vazios = [int(x, 16) for x in moto['vazios'].values()]
+    itens, n, faltam = montar_lista(f, atual, pecas, {int(x, 16) for x in moto['cromar'].values()}, vazios)
     print('%d peças de série, %d regiões cromadas; sem opção de cromo: %s' % (len(itens), n, ', '.join(faltam) or 'nenhuma'))
 
     # nomes próprios para tudo que a base define, senão o jogo acharia dois registros com o mesmo nome
@@ -351,7 +354,7 @@ def main():
     if len(kits) != 1:
         sys.exit('as versões de fábrica usam mais de um kit')
     print('%d regras de sorteio com %d espaços fixos, %d deles sempre vazios; %d regras novas de cima' % fixar_regras(
-        info, f, itens, pecas, *kits, listas, [joaat('%s_regra_%d' % (novo, i)) for i in range(1, 4)]))
+        info, f, itens, pecas, *kits, listas, [joaat('%s_regra_%d' % (novo, i)) for i in range(1, 4)], vazios))
     for p in reg.values():
         for b, o, w in {q for x in p.objects() for q in p.walk(p.blocks[x[0]][0], *x)}:
             v = p.get(b, o, w)

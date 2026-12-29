@@ -18,7 +18,16 @@
     "Escape 2": "exhaust_tourbk_02"
   },
   "pintura": {
-    "Tanque sem desenho": "4488c076"
+    "Adesivo liso": "4488c076",
+    "Moto limpa (era 75% de poeira)": "4dbcb422",
+    "Couro preto (era marrom)": "bbcb332c",
+    "Detalhes pretos (eram vermelho-escuros)": "415e8319",
+    "Tom neutro 1": "d5cb132d",
+    "Tom neutro 2": "63372268",
+    "Tom neutro 3": "ae53da7b"
+  },
+  "vazios": {
+    "Desenho branco do tanque e dos para-lamas": "46268fee"
   },
   "cromar": {
     "motor e escape": "f975f74e",
