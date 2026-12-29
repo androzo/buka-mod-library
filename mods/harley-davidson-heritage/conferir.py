@@ -48,6 +48,11 @@ def main():
     restos = collections.Counter(v for x in meus for v in conteudo(depois, x) if v in velhos or v == name64(base))
     if restos:
         ruins.append('ainda aponta para a original: %s' % ['%08x' % x for x in restos])
+    pilotagem = Pso((teste / 'carloader' / 'new' / novo / 'handlinginfo.zmt').read_bytes())
+    no_lugar = mt.no_indice(pilotagem, joaat(novo)) and not mt.no_indice(pilotagem, joaat(base))
+    print('índice da pilotagem com o nome novo:', bool(no_lugar))
+    if not no_lugar:
+        ruins.append('o índice do handlinginfo não tem o nome novo no lugar certo')
     f = mt.Fichas(depois, comum)
     versoes = [x for x in meus if depois.blocks[x[0]][0] == mt.VERSAO]
     listas = [mt.lista(depois, *x)[0] for x in versoes]

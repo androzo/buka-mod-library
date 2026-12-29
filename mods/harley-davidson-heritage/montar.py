@@ -94,6 +94,38 @@ def montar_lista(f, atual, pecas, grupos):
     return list(por.values()), len(cromados), faltam
 
 
+INDICE, GRUPO = 0x101, 528      # o índice de nomes do handlinginfo: grupos de 16 bytes de controle e 16 linhas de 32
+
+
+def no_indice(p, nome):
+    """(bloco, grupo, linha) do nome no índice, no lugar em que o jogo procura, ou None."""
+    for b, (tipo, d, _) in enumerate(p.blocks):
+        if tipo == INDICE:
+            g = (nome >> 7) & (len(d) // GRUPO - 1)
+            for i in range(16):
+                if d[g * GRUPO + i] == nome & 127 and struct.unpack_from('<I', d, g * GRUPO + 16 + 32 * i)[0] == nome:
+                    return b, g, i
+
+
+def renomear_no_indice(p, velho, novo):
+    """Troca um nome do índice. O código do nome diz em que grupo a linha fica; fora dele o jogo não acha a moto."""
+    b, g, i = no_indice(p, velho) or sys.exit('o índice do handlinginfo não tem a moto da base')
+    d = p.blocks[b][1]
+    if len(d) % GRUPO or (n := len(d) // GRUPO) & (n - 1):
+        sys.exit('o índice do handlinginfo tem outro formato')
+    linha = bytearray(d[g * GRUPO + 16 + 32 * i:g * GRUPO + 48 + 32 * i])
+    struct.pack_into('<I', linha, 0, novo)
+    d[g * GRUPO + i] = 0x80
+    d[g * GRUPO + 16 + 32 * i:g * GRUPO + 48 + 32 * i] = bytes(32)
+    g = (novo >> 7) & (n - 1)
+    # 0x80 marca uma linha vaga
+    i = next((i for i in range(16) if d[g * GRUPO + i] == 0x80), None)
+    if i is None:
+        sys.exit('o índice do handlinginfo está cheio')
+    d[g * GRUPO + i] = novo & 127
+    d[g * GRUPO + 16 + 32 * i:g * GRUPO + 48 + 32 * i] = linha
+
+
 def arrumar(d, velho, novo):
     """O modelo em blocos inteiros de 64 KB, como o carregador entrega ao jogo, e com o nome novo por dentro."""
     v, g = (x & ~15 for x in struct.unpack_from('<2I', d, 8))
@@ -192,6 +224,7 @@ def main():
                 p.put(b, o, 8, n64[1])
             elif w == 4 and v in troca:
                 p.put(b, o, 4, troca[v])
+    renomear_no_indice(reg['handlinginfo'], joaat(base), joaat(novo))
     b, o = next(x for x in info.objects() if info.blocks[x[0]][0] == CARRO)
     info.put(b, o + SOM, 4, joaat(base))
 
