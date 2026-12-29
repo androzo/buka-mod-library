@@ -2,7 +2,8 @@
 
 Moto nova para o modo história, feita a partir da Sovereign 107 do jogo. A Sovereign continua existindo.
 
-**Estado:** pacote montado e conferido fora do jogo. Ainda não foi instalada nem testada no jogo.
+**Estado:** em 28/12/2026 ela apareceu no jogo pelo nome `heritage`, mas com peças sorteadas da Sovereign e com as mãos do piloto baixas.
+O pacote corrigido está montado e conferido fora do jogo, e ainda não foi testado nele.
 
 ## Como ela nasce
 
@@ -34,12 +35,15 @@ fora deste repositório: o caminho dele vai em `instalador`, no `local/config.js
 
 ## O que falta saber ou resolver
 
-- **O nome da moto também está num índice dentro do `handlinginfo`.** Sem trocar ali, o jogo não reconhece a moto (`IS_MODEL_VALID` dá 0), como
-  aconteceu no teste de 28/12/2026. `montar.py` troca, e `conferir.py` confere. A moto corrigida ainda não foi testada no jogo.
+- **O nome da moto também está num índice dentro do `handlinginfo`** e por extenso na ficha dela. `montar.py` troca os dois, e o jogo já a reconhece.
+- **O jogo sorteia as peças de cada moto que aparece.** Não basta a lista da versão: o que varia vem de 17 regras de sorteio (registro
+  `fc1c7000`), com pesos por peça e uma lista de cores. Numa delas, uma peça esconde o mata-cachorro em metade das vezes. `montar.py` deixa uma
+  só opção em cada espaço, e a cor preta. Que as regras mandam foi deduzido das peças vistas em duas motos no jogo. A correção ainda não foi testada.
 - **O encosto, os alforjes, os ferros e o guidão valem para a Sovereign também.** Eles trocam os arquivos do Encosto 2, da Traseira 2 e do guidão
   de fábrica (Stock Handlebars) do jogo, então toda
   Sovereign com essas peças muda junto. O pacote só leva os três modelos principais da moto.
-- **As mãos do piloto** devem continuar na altura do guidão antigo.
+- **As mãos do piloto** vão para quatro formas guardadas no modelo do guidão, que o vicerpf não move. `ferramentas/punhos.py` sobe as formas e os
+  ossos das manetes e do acelerador. Falta ver no jogo.
 - **Largura dos pneus:** a roda não fica no modelo da moto. O jogo dá a largura, com ajustes de peça ([Wheel Width (Front)] e (Rear)).
   O vicerpf desenha a da primeira versão de fábrica, que tem -6 cm na frente (7,7 cm de pneu). A Heritage não leva esse ajuste, então a
   conta dá uns 14 cm na frente e 20 atrás. É dedução, a confirmar no jogo.

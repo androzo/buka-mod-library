@@ -25,6 +25,9 @@ def sobe(p):
     return p + [0, RECUO, ALTURA]
 
 
+MAOS = 0, RECUO, ALTURA      # quanto os lugares das mãos do piloto sobem junto
+
+
 def modelar(modelo, nivel):
     for parte in modelo.partes:
         x = parte.pontos[:, 0]

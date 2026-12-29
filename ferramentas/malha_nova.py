@@ -112,6 +112,10 @@ class Molde(zft.Molde):
         ib = self.m.p(self.m.p(s.geo + 64))
         i = zft.indices(p, t)
         self._aponta(ib, self._blob(i, 16), len(i), self._u('H', ib + 12))
+        # a geometria repete o tamanho da malha, e é por esta cópia que o jogo sabe até onde desenhar
+        ng, _, nt, nr = struct.unpack_from('<2H2I', i)
+        copia = self.m.p(s.geo + 64) + 8
+        struct.pack_into('<2HI', self.v, copia, ng, nt, nr << 8 | self.m.raw[copia + 4])
         s.novo = s.mat, lo, hi
         self.feitas.add(id(s))
         return N, len(t)
@@ -125,6 +129,17 @@ def trocar(dados, niveis, valores):
         raise ValueError('o molde tem %d níveis, e a malha nova %d' % (len(cheios), len(niveis)))
     conta = [f.gravar(x[0], partes, valores) for x, partes in zip(cheios, niveis)]
     return f.fechar(), conta
+
+
+def tamanhos(dados, nivel=0):
+    """Os dois registros do tamanho da malha: o do bloco de índices e a cópia que o jogo usa. Têm de ser iguais."""
+    m = abrir(dados)
+    s = [x for x in m.levels if x][nivel][0]
+    t = m.p(s.geo + 64)
+    a = struct.unpack_from('<Q', m.raw, m.p(t) + 24)[0] - zft.G0
+    ng, _, nt, nr = struct.unpack_from('<2H2I', m.G, a)
+    cg, ct, cr = struct.unpack_from('<2HI', m.raw, t + 8)
+    return (ng, nt, nr), (cg, ct, cr >> 8)
 
 
 def ler(dados, nivel=0):

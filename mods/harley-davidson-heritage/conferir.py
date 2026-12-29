@@ -12,6 +12,7 @@ import montar as mt
 import gta
 import malha_nova
 import numpy as np
+import punhos
 import zonas
 
 VIDRO = 0xfa9cc069     # material do para-brisa de fábrica
@@ -70,6 +71,17 @@ def main():
     esp = collections.Counter(f.espaco(x) for x in l if x in f.pecas)
     if falta or max(esp.values()) > 1:
         ruins.append('peças que não existem %s ou espaço repetido' % ['%08x' % x for x in falta])
+    esperado = {f.espaco(x): x for x in l if x in f.pecas}
+    kit = {depois.get(b, o + 16, 4) for b, o in versoes}
+    minhas, soltas = [x for x in meus if depois.blocks[x[0]][0] == mt.REGRA], 0
+    for b, o in minhas:
+        k, cima, e, cores = mt.ler_regra(depois, b, o)
+        certo = all(len(v) == 1 and v[0][1] == 100 and v[0][0] == esperado.get(s, mt.NADA) for s, v in e.items())
+        todas = all(v[0][0] != mt.NADA for v in (e.get(f.espaco(joaat('%s_%08x' % (novo, joaat(base + '_' + x)))), [(mt.NADA, 0)]) for x in moto['pecas'].values()))
+        soltas += {k} != kit or cima != 0 or not certo or not todas or set(cores) != {mt.PRETO}
+    print('regras de sorteio: %d, %d fora do combinado' % (len(minhas), soltas))
+    if soltas or len(minhas) != len(mt.regras(Pso(jogo.records(base)['vehicleinfo']))):
+        ruins.append('as regras de sorteio não dão sempre as nossas peças')
     for nome, x in moto['pecas'].items():
         ok = joaat('%s_%08x' % (novo, joaat(base + '_' + x))) in l
         print('%-36s %s' % (nome, 'montada' if ok else 'FALTA'))
@@ -99,6 +111,13 @@ def main():
                     ruins.append('%s: sobrou cor na zona %d' % (a.name, velho))
     for x in moto['troca']:         # malha nova: o arquivo pronto é relido e comparado com o desenho (o vicerpf não aceita modelo que muda de tamanho)
         r = gta.carregar(x, '__dict__')
+        for e in gta.ficha(x)['niveis'].values() if 'MAOS' in r else ():
+            a = fora / 'troca' / e.rsplit('/', 1)[1]
+            de, para = (punhos.lugares(d) for d in (gta.original(x, e).with_suffix('').read_bytes(), a.read_bytes()))
+            erro = max(np.abs(para[q] - de[q] - r['MAOS']).max() for q in de)
+            print('%s: %d lugares das mãos, erro máximo %.3f mm' % (a.name, len(para), erro * 1000))
+            if len(para) != 4 or erro > 1e-4:
+                ruins.append('%s: as mãos não acompanham o guidão' % a.name)
         for a in sorted((fora / 'troca').glob('*.zft')) if 'nova' in r else []:
             if not any(a.stem == e.rsplit('/', 1)[1][:-4] for e in gta.ficha(x)['niveis'].values()):
                 continue
@@ -106,6 +125,9 @@ def main():
             for i, nivel in enumerate(r['ARQUIVOS'][fim]):
                 P, N, T, z = malha_nova.ler(a.read_bytes(), i)
                 quer = malha_nova.juntar(r['nova'](nivel))
+                um, dois = malha_nova.tamanhos(a.read_bytes(), i)
+                if um != dois or um[1] != len(T):
+                    ruins.append('%s, %s: o jogo desenharia só um pedaço, %s e %s' % (a.name, nivel, um, dois))
                 erro = max(np.abs(np.sort(P[T].mean(1), 0) - np.sort(quer[0][quer[2]].mean(1), 0)).max(), np.abs(P - quer[0]).max())
                 contra = int(((np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]) * N[T].sum(1)).sum(1) < -1e-9).sum())
                 print('%s, %s: %d triângulos, erro máximo %.3f mm' % (a.name, nivel, len(T), erro * 1000))
