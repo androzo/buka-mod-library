@@ -22,9 +22,11 @@ badges become "HARLEY-DAVIDSON" and "107 MILWAUKEE-EIGHT". On 2026-12-29 the whe
 | Paint | Black, with the three colors of a stock Sovereign version, no decals, with black leather and details. It spawns clean: the stock version used came with 75% dust, which turned everything brown |
 | Engine, exhaust, fork, handlebar and trim | The game's chrome, where the part has that option |
 
-## Build
+To install it, see [the step by step](../../docs/INSTALL.md): the download has everything, without Python or Blender.
 
-`install.bat heritage` does everything. By hand, after the parts have been extracted and remodeled:
+## Build from the source code
+
+Only for changing the bike. With Python installed, `install.bat heritage` does everything. By hand, after the parts have been extracted and remodeled:
 
 ```
 python mods/harley-davidson-heritage/build.py
@@ -61,5 +63,5 @@ Everything except the last command stays in `local/`. `check.py` installs into a
   the tubes may look slightly different.
 - **There are two decal slots:** `805d8f10`, which takes the plain one, and `46268fee`, which brings the white drawing and stays empty (`empty`,
   in `bike.json`).
-- The name on screen depends on the script in `name/` (ViceHook 0.16.0 or newer).
+- The name on screen depends on the script in `name/` (ViceHook 0.16.0 or newer). The bike works without it.
 - It needs `carloader.dll` 0.3.0.

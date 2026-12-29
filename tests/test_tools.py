@@ -15,6 +15,8 @@ import gta  # noqa: E402
 import install  # noqa: E402
 import mesh  # noqa: E402
 import numpy as np  # noqa: E402
+import package  # noqa: E402
+import setup  # noqa: E402
 
 GAME_FILES = '.rpf', '.zft', '.zdd', '.zdr', '.ztd', '.ttpf', '.zmt', '.awc', '.glb', '.yft', '.ytd', '.bikepack', '.dll', '.exe', '.npz'
 
@@ -110,6 +112,25 @@ class InstallTest(unittest.TestCase):
         (self.mods / 'carloader.dll').unlink()
         with self.assertRaises(install.Problem):
             self.job().install(self.backup())
+
+
+class SetupTest(unittest.TestCase):
+    def test_finds_the_game_and_the_mods_folder(self):
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(setup, 'drives', lambda: [Path(t)]), mock.patch.dict('os.environ', LOCALAPPDATA=t + '/none'):
+            self.assertEqual((setup.look_for('game'), setup.look_for('mods')), ([], []))
+            game, vodka = Path(t, 'Games', 'GTA VI', 'game'), Path(t, 'Vodka')
+            game.mkdir(parents=True)
+            (vodka / 'mods').mkdir(parents=True)
+            for f in (game / 'data.rpf', vodka / 'vodka.exe'):
+                f.write_bytes(b'')
+            self.assertEqual(setup.look_for('game'), [])       # another game's data.rpf
+            for n in ('packs.rpf', 'levels.rpf'):
+                (game / n).write_bytes(b'')
+            self.assertEqual(setup.look_for('game'), [game.as_posix()])
+            self.assertEqual(setup.look_for('mods'), [(vodka / 'mods').as_posix()])
+
+    def test_download_does_not_depend_on_other_peoples_bikes(self):
+        self.assertNotIn('street-glide', package.BIKES)
 
 
 class MeshTest(unittest.TestCase):

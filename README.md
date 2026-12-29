@@ -13,21 +13,27 @@ game.
 The "HARLEY-DAVIDSON" and "107 MILWAUKEE-EIGHT" badges in the photos come from the separate Real Car Logos mod. Without it, the
 Heritage shows the game's own badges.
 
-## Install
+## Install the Heritage
 
-**[Step by step for VODKA](docs/INSTALL.md)**. In short: download the zip from the [releases page](../../releases), unzip it and
-double-click `install.bat`. It builds the bike from your own copy of the game, backs up what it is about to change and installs it.
+1. Download `harley-davidson-heritage-<version>.zip` from the [releases page](../../releases) and unzip it.
+2. Close the game and double-click `install.bat`.
+3. In the game, spawn `heritage` from your mod menu.
 
-There is no ready-made bike to download. A finished bike contains models and tables from the game, and those never enter this
-repository or its releases.
+You need the game running in VODKA, with `carloader.dll` in its mods folder. **Nothing else: no Python, no Blender, no other bike mod.**
+[Step by step and help](docs/INSTALL.md).
+
+The installer builds the bike on your PC from your own copy of the game, in about a minute, because the game's files cannot be in a
+download. It backs up what it is about to change and can take the bike out again.
 
 ## Mods
 
-| Mod | What it is | What you need besides the game | Status |
+| Mod | What it is | Download | Status |
 |---|---|---|---|
-| [Harley Davidson Heritage](mods/harley-davidson-heritage/MOD.md) | New bike made from the game's Sovereign, black and chrome, with leather saddlebags, a tall handlebar and whitewall tires | Nothing else | Works in the game |
-| [Harley Street Glide](mods/street-glide/MOD.md) | New bike with the mesh of a GTA V mod | The GTA V mod, the VCPD Cruiser pack and Blender | Works in the game. Gauges and dash screen still to be confirmed up close in first person |
-| [Ronco Harley](mods/ronco-harley/MOD.md) | Harley engine sound, from a GTA V sound pack, on the Heritage and the Street Glide | The GTA V sound pack and the ModDev kit to compile it | Builds and passes its tests. Not tested in the game. Still in Portuguese |
+| [Harley Davidson Heritage](mods/harley-davidson-heritage/MOD.md) | New bike made from the game's Sovereign, black and chrome, with leather saddlebags, a tall handlebar and whitewall tires | [Yes](../../releases), complete | Works in the game |
+| [Harley Street Glide](mods/street-glide/MOD.md) | New bike with a mesh converted from a GTA V mod | No: the mesh belongs to other people, and its GTA V page says it comes from the game The Crew 2. Only the code is here | Works in the game. Gauges and dash screen still to be confirmed up close |
+| [Ronco Harley](mods/ronco-harley/MOD.md) | Harley engine sound on the Heritage and the Street Glide | Not yet: the recordings come from someone else's GTA V sound pack. Only the code is here | Being tested in the game. Still in Portuguese |
+
+The Heritage does not need the other two.
 
 ## Parts
 
@@ -45,19 +51,21 @@ All of them are on the Heritage.
 
 | Folder | What is in it |
 |---|---|
-| `install.bat` | Builds and installs a bike |
+| `install.bat` | Builds and installs a bike. In the download it uses the Python that comes with it |
 | `mods/<name>/` | A complete mod, with its own `MOD.md` |
 | `parts/<name>/` | A remodeled part: `part.json` (where it comes from in the game) and `remodel.py` (what changes in it) |
-| `tools/` | `gta.py` (commands), `mesh.py` (changes a mesh), `zft.py` and `new_mesh.py` (write new meshes and textures), `gtav.py` (reads GTA V models), `zones.py` (reads the finishes), `install.py` and `setup.py` (what `install.bat` runs) |
+| `tools/` | `gta.py` (commands), `mesh.py` (changes a mesh), `zft.py` and `new_mesh.py` (write new meshes and textures), `gtav.py` (reads GTA V models), `zones.py` (reads the finishes), `install.py` and `setup.py` (what `install.bat` runs), `package.py` (makes the download) |
 | `third_party/bike-installer/` | The Bike Installer source code (GNU GPL v3), which reads the game's records and writes the shared tables |
 | `tests/` | Tests that do not need the game: `python -m unittest discover tests` |
 | `local/` | Only on your PC, outside Git: paths, name list and everything that comes out of the game |
 
 ## Remodel a part
 
+This is for making mods. To use them, see [Install the Heritage](#install-the-heritage).
+
 1. Python 3.10 or newer, and `python -m pip install -r requirements.txt`.
 2. [vicerpf](https://github.com/0x000NULL/vicerpf) 0.8.0 or newer.
-3. Copy `config.example.json` to `local/config.json` and fill in the paths. `install.bat` also creates it.
+3. Copy `config.example.json` to `local/config.json` and fill in the paths.
 4. Once only, build the name list, which lets the search find parts by name (takes several minutes):
    `vicerpf --names local/names.txt names build "<game folder>" --offline`
 

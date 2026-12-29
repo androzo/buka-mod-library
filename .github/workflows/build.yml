@@ -1,4 +1,4 @@
-# Tests the tools and packs the installer. The bikes themselves are built on each person's PC by install.bat,
+# Tests the tools and packs the Heritage with everything its installer needs. The bikes themselves are built on each person's PC by install.bat,
 # because that needs the game's files, which cannot be here.
 # To publish a version: git tag v0.2.0 && git push origin v0.2.0
 name: build
@@ -33,17 +33,41 @@ jobs:
 
   package:
     needs: test
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      # vicerpf (MIT) goes in the download, taken from its author's release and checked
+      VICEHOOK: ViceHook-0.28.1-windows-x64
+      VICEHOOK_SHA256: 1f680106b9502a3d7cdaec89749875ab07e2cb22f9b08ca73a4272abf6870834
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r requirements.txt
+      - name: Get vicerpf
+        run: |
+          curl -fsSL -o vicehook.zip "https://github.com/0x000NULL/vicehook/releases/download/v0.28.1/$VICEHOOK.zip"
+          echo "$VICEHOOK_SHA256  vicehook.zip" | sha256sum -c
+          7z x -y -ovicehook vicehook.zip > /dev/null
+          echo "VICERPF=$(dirname "$(find vicehook -name vicerpf.exe | head -1)")" >> "$GITHUB_ENV"
       - name: Pack
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then version=${GITHUB_REF_NAME#v}; else version=dev-${GITHUB_SHA::7}; fi
-          name=buka-mod-library-$version
+          python tools/package.py heritage "$version" "$VICERPF"
           mkdir dist
-          git archive --prefix="$name/" -o "dist/$name.zip" HEAD
-          (cd dist && sha256sum "$name.zip" > SHA256SUMS.txt)
-          unzip -l "dist/$name.zip"
+          mv local/dist/*.zip dist/
+          (cd dist && sha256sum *.zip > SHA256SUMS.txt)
+          unzip -q dist/*.zip -d clean
+          mv clean/* clean/bike
+      - name: The download starts without the Python of this machine
+        shell: cmd
+        run: |
+          set "PATH=C:\Windows\System32;C:\Windows"
+          cd clean\bike
+          .\install.bat --help
       - uses: actions/upload-artifact@v7
         with:
           name: buka-mod-library
@@ -66,9 +90,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           cat > notes.md <<EOF
-          Unzip and double-click \`install.bat\`. It builds the bike from your own copy of the game and installs it in VODKA.
+          Download \`harley-davidson-heritage-...zip\`, unzip it and double-click \`install.bat\`. No Python, Blender or other bike mod needed.
           Step by step: https://github.com/$GH_REPO/blob/$GITHUB_REF_NAME/docs/INSTALL.md
 
-          The zip contains no game files and no third-party models.
+          The bike is built on your PC from your own copy of the game. The zip contains no game files and no third-party models.
           EOF
           gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md --generate-notes

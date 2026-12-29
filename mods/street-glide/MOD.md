@@ -7,17 +7,28 @@ New bike for GTA VI story mode, separate from the game's own. Spawn name: `stgli
 **Status:** works in the game. The version of 2026-12-29 shows up whole, with a smooth fairing and the dash lit. The gauge numbers and the
 dash screen still have to be confirmed up close, in first person.
 
+## Why there is no download
+
+The mesh is not ours. The page of the GTA V mod it was converted from credits Everhard and BlueKingNL, and gives the game The Crew 2 as the
+original base model. The template also comes from another mod. So only our code is here. Whoever has those files can build the bike for
+their own use, but it is not a mod that you download and install.
+
+The [Heritage](../harley-davidson-heritage/MOD.md) has none of this: it is complete and does not need the Street Glide.
+
 ## Where it comes from
 
 - **Mesh and textures:** the GTA V mod
   [Street Glide Special 2018](https://www.gta5-mods.com/vehicles/harley-davidson-flhxs-street-glide-special-2018-addon-replace-fivem)
-  v0.4, made by someone else. For personal use only: publishing the result needs its author's permission and credit. None of its
-  files are in this repository.
+  v0.4. For personal use only. None of its files are in this repository.
 - **Template** (skeleton, physics, materials and records): the VCPD Cruiser pack. Its mesh and siren are not kept. Its model is based on
   "Harley-Davidson FLHTP-Electra Glide Police L.A." by [everhard](https://sketchfab.com/everhard), CC BY 4.0.
 - **Wheels, sound and physics:** the ones the template uses, from GTA VI.
 
-## Build
+## Build from the source code
+
+This is for people who make mods. It needs Python 3.10 or newer, [Blender](https://www.blender.org/download/) 5, vicerpf (it comes in the
+[ViceHook](https://github.com/0x000NULL/vicehook/releases) zip), the GTA V mod above and `vcpdbike.bikepack`, from the VCPD Cruiser mod for
+GTA VI. We know of no public page for that last file.
 
 Copy the bike's `_hi.yft` and `.ytd` to `local/sources/street-glide/`. In `local/config.json`, `vcpd_template` is the path of
 `vcpdbike.bikepack`. Then `install.bat street-glide` does everything. By hand:

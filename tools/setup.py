@@ -9,9 +9,12 @@
 The answers are kept in local/config.json, so they are only asked once.
 """
 import argparse
+import ctypes
 import json
 import os
+import re
 import shutil
+import string
 import subprocess
 import sys
 import time
@@ -21,8 +24,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gta  # noqa: E402
 import install  # noqa: E402
 
-BIKES = {'heritage': 'harley-davidson-heritage', 'street-glide': 'street-glide'}
+# the download of a bike has only that bike
+BIKES = {k: v for k, v in {'heritage': 'harley-davidson-heritage', 'street-glide': 'street-glide'}.items() if (gta.ROOT / 'mods' / v).is_dir()}
 CONFIG = gta.LOCAL / 'config.json'
+BUNDLED = gta.ROOT / 'vicerpf' / 'vicerpf.exe'      # comes with the download (tools/package.py)
 # setting: (question, what must exist inside it, or None for a file)
 QUESTIONS = {
     'game': ('Game folder (the one with data.rpf in it)', 'data.rpf'),
@@ -39,10 +44,39 @@ def valid(key, value):
     return p.is_dir() and (p / inside).exists() and (key != 'mods' or p.name.lower() == 'mods')
 
 
+def drives():
+    kernel = ctypes.windll.kernel32
+    return [Path('%s:/' % x) for i, x in enumerate(string.ascii_uppercase) if kernel.GetLogicalDrives() >> i & 1 and kernel.GetDriveTypeW('%s:\\' % x) in (2, 3)]
+
+
+def look_for(key):
+    """The places where the game or the mods folder usually is. Looks at two levels of folders, not at the whole disk."""
+    found = []
+    try:
+        if key == 'game':
+            # the three together are only in a GTA VI folder
+            found = [f.parent for d in drives() for p in ('*/data.rpf', '*/*/data.rpf', '*/*/*/data.rpf') for f in d.glob(p)
+                     if (f.parent / 'packs.rpf').is_file() and (f.parent / 'levels.rpf').is_file()]
+        elif key == 'mods':
+            home = os.environ.get('LOCALAPPDATA')
+            found = [f.parent / 'mods' for d in drives() for p in ('vodka.exe', '*/vodka.exe', '*/*/vodka.exe') for f in d.glob(p)]
+            found += [Path(home) / 'VODKA' / 'mods'] if home else []
+            found = [f for f in found if (f / 'carloader.dll').is_file()] or found
+    except OSError:
+        pass
+    return [p for p in dict.fromkeys(f.as_posix() for f in found) if valid(key, p)]
+
+
 def settings(keys):
-    """The paths of this PC: from local/config.json, or asked and saved there."""
+    """The paths of this PC: from local/config.json, found by itself, or asked. Saved for the next time."""
     c = json.loads(CONFIG.read_text('utf8')) if CONFIG.is_file() else {}
+    if BUNDLED.is_file():
+        c['vicerpf'] = BUNDLED.as_posix()
     for k in keys:
+        if not valid(k, c.get(k) or '?') and len(found := look_for(k)) == 1:
+            c[k] = found[0]
+        if valid(k, c.get(k) or '?') and k != 'vicerpf':
+            print('%s: %s' % (QUESTIONS[k][0], c[k]))
         while not valid(k, c.get(k) or '?'):
             if c.get(k):
                 print('Not found: %s' % c[k])
@@ -66,13 +100,21 @@ def script(title, *command):
 
 
 def names(c):
-    """The list that lets vicerpf find parts by name. Built once from the game itself."""
+    """The names of the files the bikes use, for vicerpf to find them. The full list, for searching the game, is only for remodeling."""
     f = gta.ROOT / c['names']
     if f.is_file():
         return
-    t = f.with_name(f.name + '.part')
-    step('Listing the names in your game (only once, takes several minutes)', c['vicerpf'], '--names', t, 'names', 'build', c['game'], '--offline')
-    t.replace(f)
+    entries = {e for p in gta.ROOT.glob('parts/*/part.json') for e in json.loads(p.read_text('utf8'))['levels'].values()}
+    for p in gta.ROOT.glob('parts/*/part.json'):
+        r = gta.load_recipe(p.parent.name, '__dict__')
+        if 'make_mesh' in r:
+            entries |= {'%s/%s%s.zft' % (e.rsplit('/', 1)[0], r['MODELS'], end) for e in gta.sheet(p.parent.name)['levels'].values() for end in r['FILES']}
+    words = set()
+    for e in entries:
+        for x in e.split('/'):
+            words |= {x, x.rsplit('.', 1)[0]}
+        words |= {e, e.rsplit('.', 1)[0], *re.split(r'(?<=\.rpf)/', e)}
+    f.write_text('\n'.join(sorted(words)) + '\n', 'utf8')
 
 
 def heritage():
@@ -112,10 +154,14 @@ def street_glide():
 
 
 def choose():
-    print('1  Harley Davidson Heritage\n2  Harley Street Glide\n3  Uninstall the Heritage\n4  Uninstall the Street Glide')
-    while (x := input('> ').strip()) not in ('1', '2', '3', '4'):
-        print('Type 1, 2, 3 or 4.')
-    return list(BIKES)[(int(x) - 1) % 2], x in '34'
+    titles = {'heritage': 'the Harley Davidson Heritage', 'street-glide': 'the Harley Street Glide'}
+    options = [(k, u) for u in (False, True) for k in BIKES]
+    for i, (k, u) in enumerate(options, 1):
+        print('%d  %s %s' % (i, 'Uninstall' if u else 'Install', titles[k]))
+    numbers = [str(i) for i in range(1, len(options) + 1)]
+    while (x := input('> ').strip()) not in numbers:
+        print('Type a number from 1 to %d.' % len(options))
+    return options[int(x) - 1]
 
 
 def main():

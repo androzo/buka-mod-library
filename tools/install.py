@@ -58,7 +58,7 @@ class Install:
         if self.mods.name.lower() != 'mods' or not self.mods.is_dir():
             raise Problem('%s is not a mods folder. Pick the "mods" folder beside vodka.exe.' % self.mods)
         if not (self.mods / 'carloader.dll').is_file():
-            raise Problem('carloader.dll is not in %s. Get it from its author (see the README) and copy it there.' % self.mods)
+            raise Problem('carloader.dll is not in %s. It comes with Czft (https://github.com/Lqpv/Czft), and its author does not let it be included here. Copy it there.' % self.mods)
         if r := running():
             raise Problem('The game is open (%s). Close it and run this again.' % ', '.join(r))
 
